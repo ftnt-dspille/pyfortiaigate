@@ -8,6 +8,12 @@ All notable changes to this project are documented here. The format follows
 
 ### Added
 
+- `scripts/verify_803_endpoints.py`: a read-only, env-credentials-only endpoint
+  verification script for retesting the client against a new FortiAIGate
+  release (built for the 8.0.3 retest). It probes every management path and,
+  with a virtual key supplied, the gateway, and prints a pass/fail table that
+  classifies failures as CHANGED (404/405/410), PERM (401/403) or ERROR.
+
 - `examples/workshop/auto_approver.py` and an "Auto-approving a whole class" section in the approval guide: the instructor loop that clears every student change for the class's workspaces.
 
 ## [0.5.8] - 2026-11-04
