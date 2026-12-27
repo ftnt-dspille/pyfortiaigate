@@ -10,6 +10,12 @@ All notable changes to this project are documented here. The format follows
 
 - `examples/workshop/auto_approver.py` and an "Auto-approving a whole class" section in the approval guide: the instructor loop that clears every student change for the class's workspaces.
 
+### Changed
+
+- Workshop scripts: the examples use a payment card, a ticket with a hidden order (prompt
+  injection) and FortiGate serial numbers. `01_hello.py` prints three models and the total
+  instead of the whole catalog.
+
 ## [0.5.8] - 2026-11-04
 
 ### Added
