@@ -26,7 +26,7 @@ with connect() as faig:
         side = rec.get("guardType") or "input"
         for hit in (rec.get("violation") or {}).get(side) or []:
             print(
-                f"  {side:<6} {hit['detectorName']:<28} {hit['details'][:40]:<41} {prompt[:30]!r}"
+                f"  {side:<6} {hit['detectorName']:<37} {hit['details'][:40]:<41} {prompt[:30]!r}"
             )
 
             # FIXME: count this hit against its detector's name
