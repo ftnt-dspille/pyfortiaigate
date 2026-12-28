@@ -108,8 +108,9 @@ JSON = Any
 # Invitable org roles (8.0.2 rejects plain "member").
 ROLE_MEMBER = "org_member"
 ROLE_ADMIN = "org_admin"
-# Roles whose calls without a workspace use the /api/v1/admin paths.
-ORG_ROLES = ("org_admin", "super_admin")
+# Roles whose calls without a workspace use the /api/v1/admin paths. "org_admin_viewer" is what a
+# custom role with organization-wide view permissions reports: it reads them and changes nothing.
+ORG_ROLES = ("org_admin", "super_admin", "org_admin_viewer")
 
 # Review-queue ``type`` -> the approve/reject path segment.
 QUEUE_KIND = {"guardrail": "guardrails", "detector": "detectors", "policy": "policies"}
