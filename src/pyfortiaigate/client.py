@@ -556,6 +556,26 @@ class WorkspaceBudget(TypedDict, total=False):
     spend: float
 
 
+class PermissionProfile(TypedDict, total=False):
+    """A workspace permission profile (8.0.3). The workspace-scope ones ship as
+    built-in slugs (``workspace-owner``, ``workspace-contributor``,
+    ``workspace-member``, ``workspace-viewer``); ``grants`` maps a resource
+    (``detectors``, ``members``, ...) to the tier it allows."""
+
+    id: str
+    name: str
+    grants: dict[str, dict[str, Any]]
+
+
+class Project(TypedDict, total=False):
+    """A project: a workspace's grouping of virtual keys (a key record's
+    ``project`` field carries ``{id, name}``). Only ``id`` and ``name`` are
+    typed; the list's remaining fields are not recorded yet."""
+
+    id: str
+    name: str
+
+
 # ---- detectors, guardrails, policies
 class DetectorRule(TypedDict, total=False):
     """One entry of a detector's flat ``rules`` list, the one the engine
@@ -1857,14 +1877,37 @@ class FortiAIGate:
         e = email.lower()
         return next((u for u in self.users() if str(u.get("email", "")).lower() == e), None)
 
-    def invite(self, email: str, role: str = ROLE_MEMBER) -> Invitation:
+    def invite(
+        self,
+        email: str,
+        role: str = ROLE_MEMBER,
+        *,
+        ws_id: WsRef | None = None,
+        profile_id: str | None = None,
+    ) -> Invitation:
         """Invite a user. No email is sent: accept it with ``accept_invite``
         or hand over ``invitePath``. A second invite while one is pending is
-        refused (``ValidationError``); revoke the first."""
-        return cast(
-            Invitation,
-            self.post("/api/v1/admin/user-invitations", {"emails": [email], "orgRole": role}),
-        )
+        refused (``ValidationError``); revoke the first.
+
+        On 8.0.3 pass ``ws_id`` AND ``profile_id`` to land the new account in
+        that workspace with that permission profile in the same call (the
+        body's ``workspaces: [{workspaceId, profileId}]``). A workspace-scope
+        profile is its built-in slug (``workspace-owner``,
+        ``workspace-contributor``, ``workspace-member``, ``workspace-viewer``);
+        ``permission_profiles`` lists what a workspace offers. This is the only
+        way to grant anything but the default workspace-member profile, and the
+        only chance: no API changes a membership's profile afterwards. One
+        argument without the other raises ``ValueError``."""
+        if (ws_id is None) != (profile_id is None):
+            raise ValueError("invite takes ws_id and profile_id together")
+        body: dict[str, Any] = {"emails": [email], "orgRole": role}
+        if ws_id is not None:
+            body["workspaces"] = [
+                {"workspaceId": self.resolve_workspace(ws_id), "profileId": profile_id}
+            ]
+        path = "/api/v1/admin/user-invitations"
+        # pyfsr-gap: FortiAIGate appliance, not FortiSOAR
+        return cast(Invitation, self.post(path, body))
 
     def invitations(self) -> list[Invitation]:
         """Pending invitations."""
@@ -2005,9 +2048,22 @@ class FortiAIGate:
             self._ws_ids[name] = str(created["id"])
         return cast(Workspace, created)
 
-    def delete_workspace(self, ws_id: WsRef) -> None:
+    def delete_workspace(self, ws_id: WsRef, *, delete_projects: bool = False) -> None:
+        """Delete a workspace (org admin; the workspace-scoped
+        ``DELETE .../workspaces/{id}`` answers 405). 8.0.3 answers
+        ``Conflict`` while the workspace still has projects: pass
+        ``delete_projects=True`` to delete them first and retry, or catch
+        ``Conflict`` and clear them yourself (``projects``/``delete_project``)."""
         wid = self.resolve_workspace(ws_id)
-        self.delete(f"/api/v1/admin/workspaces/{_q(wid)}")
+        path = f"/api/v1/admin/workspaces/{_q(wid)}"
+        try:
+            self.delete(path)  # pyfsr-gap: FortiAIGate appliance, not FortiSOAR
+        except Conflict:
+            if not delete_projects:
+                raise
+            for record in self.projects(wid):
+                self.delete_project(wid, record)
+            self.delete(path)  # a second Conflict propagates
         self._ws_ids = {n: i for n, i in self._ws_ids.items() if i != wid}
 
     def workspace_members(self, ws_id: WsRef) -> WorkspaceMembers:
@@ -2015,6 +2071,49 @@ class FortiAIGate:
 
     def workspace_budget(self, ws_id: WsRef) -> WorkspaceBudget:
         return cast(WorkspaceBudget, self.get(f"/api/v1/workspaces/{self._ws(ws_id)}/budget"))
+
+    def permission_profiles(self, ws_id: WsRef) -> list[PermissionProfile]:
+        """A workspace's permission profiles (8.0.3, org admin). As shipped the
+        workspace-scope slugs ``workspace-owner``, ``workspace-contributor``,
+        ``workspace-member`` and ``workspace-viewer``, each with the resources
+        its ``grants`` allow; an invitation's ``profile_id`` is one of these
+        ids. The org-level list (``/api/v1/admin/permission-profiles``) holds
+        only the organization-scope profiles."""
+        path = f"/api/v1/admin/workspaces/{self._ws(ws_id)}/permission-profiles"
+        # pyfsr-gap: FortiAIGate appliance, not FortiSOAR
+        return cast("list[PermissionProfile]", self._list(path))
+
+    def projects(self, ws_id: WsRef) -> list[Project]:
+        """A workspace's projects, on the workspace path (which a member may
+        read; the org-admin list is not wrapped). Virtual keys may carry one
+        (a key record's ``project``)."""
+        path = f"/api/v1/workspaces/{self._ws(ws_id)}/projects"
+        # pyfsr-gap: FortiAIGate appliance, not FortiSOAR
+        return cast("list[Project]", self._list(path))
+
+    def delete_project(self, ws_id: WsRef, project: Ref) -> None:
+        """Delete one project, by id, name or record. ``delete_workspace``
+        answers ``Conflict`` while projects remain."""
+        pid = _q(self._project_id(project, ws_id))
+        path = f"/api/v1/workspaces/{self._ws(ws_id)}/projects/{pid}"
+        # pyfsr-gap: FortiAIGate appliance, not FortiSOAR
+        self.delete(path)
+
+    def _project_id(self, project: Ref, ws_id: WsRef) -> str:
+        """A project's id from its id, name or record (a name must be unique
+        in the workspace, or pass the id)."""
+        if isinstance(project, Mapping):
+            return str(project.get("uuid") or project["id"])
+        if _UUID.match(project):
+            return project
+        found = {
+            str(p["id"]) for p in self.projects(ws_id) if project in (p.get("id"), p.get("name"))
+        }
+        if not found:
+            raise LookupError(f"no project named {project!r} in workspace {ws_id!r}")
+        if len(found) > 1:
+            raise ValueError(f"{len(found)} projects are named {project!r}; pass the id")
+        return found.pop()
 
     def workspace(self, ws_id: WsRef) -> WorkspaceSettings:
         """A workspace's settings: ``allowedModels``, ``allowedPolicies``,

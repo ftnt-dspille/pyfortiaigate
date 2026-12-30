@@ -43,6 +43,8 @@ SECTIONS: list[tuple[str, list[str]]] = [
             "WorkspaceMembers",
             "WorkspaceMember",
             "WorkspaceBudget",
+            "PermissionProfile",
+            "Project",
         ],
     ),
     (

@@ -8,6 +8,14 @@ All notable changes to this project are documented here. The format follows
 
 ### Added
 
+- Workspace lifecycle for the 8.0.3 class model: `projects(ws_id)` and
+  `delete_project(ws_id, project)` (the workspace path; a workspace delete
+  answers `Conflict` while projects remain, so `delete_workspace` gained
+  `delete_projects=` to clear them first), `permission_profiles(ws_id)` (the
+  workspace-scope profiles and their `grants`), and `invite(..., ws_id=,
+  profile_id=)`, which lands the new account in a workspace at a permission
+  profile in the one call that can grant it.
+
 - `scripts/verify_803_endpoints.py`: a read-only, env-credentials-only endpoint
   verification script for retesting the client against a new FortiAIGate
   release (built for the 8.0.3 retest). It probes every management path and,

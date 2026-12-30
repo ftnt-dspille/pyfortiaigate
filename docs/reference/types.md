@@ -226,6 +226,34 @@ A workspace the caller belongs to.
 | `budgetCycle` | str |  |
 | `spend` | float |  |
 
+[](){#pyfortiaigate.client.PermissionProfile}
+[](){#pyfortiaigate.PermissionProfile}
+### PermissionProfile
+
+A workspace permission profile (8.0.3). The workspace-scope ones ship as
+built-in slugs (`workspace-owner`, `workspace-contributor`,
+`workspace-member`, `workspace-viewer`); `grants` maps a resource
+(`detectors`, `members`, ...) to the tier it allows.
+
+| Field | Type | Meaning |
+|---|---|---|
+| `id` | str |  |
+| `name` | str |  |
+| `grants` | dict\[str, dict\[str, Any\]\] |  |
+
+[](){#pyfortiaigate.client.Project}
+[](){#pyfortiaigate.Project}
+### Project
+
+A project: a workspace's grouping of virtual keys (a key record's
+`project` field carries `{id, name}`). Only `id` and `name` are
+typed; the list's remaining fields are not recorded yet.
+
+| Field | Type | Meaning |
+|---|---|---|
+| `id` | str |  |
+| `name` | str |  |
+
 ## Detectors, guardrails & policies
 
 [](){#pyfortiaigate.client.Detector}

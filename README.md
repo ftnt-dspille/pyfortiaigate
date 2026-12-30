@@ -52,7 +52,9 @@ pyfortiaigate logs --key student04-key --verdict Block --follow
 
 ## Coverage
 
-Users and invitations, workspaces, detectors (custom and built-in), guardrails
+Users and invitations (8.0.3: the one invite that lands a member in a workspace
+at a permission profile), workspaces, their projects and permission profiles,
+detectors (custom and built-in), guardrails
 (including scan tests), policies, the approval workflow, virtual keys (create,
 update, rotate, revoke), usage and cost reports, guardrail analytics, traffic and
 ICAP logs, the detector Playground, Natural Language detectors, AI providers,
