@@ -43,6 +43,8 @@ def _argument(name: str) -> Any:
         "messages": [],
         "email": "a@example.com",
         "range": "24h",
+        "file": ("a.png", b"x"),
+        "signature": ("a.sig", b"x"),
     }
     return special.get(name, ID)
 

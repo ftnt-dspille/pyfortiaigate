@@ -54,6 +54,7 @@ import inspect
 import io
 import json
 import logging
+import mimetypes
 import os
 import re
 import ssl
@@ -62,6 +63,7 @@ import urllib.error
 import urllib.parse
 import urllib.request
 from collections.abc import Iterable, Iterator, Mapping, Sequence
+from pathlib import Path
 from typing import Any, NamedTuple, TypedDict, cast
 
 log = logging.getLogger("pyfortiaigate")
@@ -1476,9 +1478,10 @@ def secret_from_response(data: JSON) -> str | None:
 
 # -- transport -----------------------------------------------------------------
 class _Resp(io.BytesIO):
-    def __init__(self, status: int, body: bytes):
+    def __init__(self, status: int, body: bytes, headers: Mapping[str, str] | None = None):
         super().__init__(body)
         self.status = status
+        self.headers = dict(headers or {})
 
     def __enter__(self) -> _Resp:
         return self
@@ -1548,7 +1551,7 @@ class _KeepAliveOpener:
             raise urllib.error.HTTPError(
                 req.full_url, resp.status, resp.reason, resp.msg, io.BytesIO(body)
             )
-        return _Resp(resp.status, body)
+        return _Resp(resp.status, body, dict(resp.msg.items()))
 
 
 class FortiAIGate:
@@ -3637,6 +3640,85 @@ class FortiAIGate:
         finally:
             conn.close()
 
+    # -- files: uploads and downloads ----------------------------------------------------
+    def _transfer(
+        self, method: str, path: str, body: bytes, content_type: str
+    ) -> tuple[bytes, dict[str, str]]:
+        """One request whose answer may be binary: (body, headers). Sent once,
+        never retried, so an upload is not applied twice."""
+        if self._creds and not self._token and not self._logged_in:
+            self.login()
+        for attempt in (1, 2):
+            st, txt, headers = self._auth_headers(method)
+            if st != 200:
+                raise error_for(method, path, st, txt)
+            hdrs = {"Content-Type": content_type, "Accept": "*/*", **headers}
+            req = urllib.request.Request(self.url + path, data=body, headers=hdrs, method=method)
+            try:
+                with self._opener.open(req, timeout=max(self.timeout, 600)) as resp:
+                    return resp.read(), resp.headers
+            except urllib.error.HTTPError as e:
+                text = e.read().decode(errors="replace")
+                # A 401 means nothing was applied, so log in and resend once.
+                if e.code == 401 and attempt == 1 and self._creds and not self._token:
+                    self._logged_in = False
+                    self.login()
+                    continue
+                raise error_for(method, path, e.code, text) from None
+        raise AssertionError("unreachable")
+
+    def _upload(
+        self,
+        method: str,
+        path: str,
+        files: Sequence[tuple[str, FileInput]],
+        fields: Mapping[str, str] | None = None,
+    ) -> Any:
+        body, content_type = _multipart(files, fields or {})
+        answer, _ = self._transfer(method, path, body, content_type)
+        return json.loads(answer) if answer.strip() else None
+
+    def backup(self, password: str) -> bytes:
+        """``POST /api/v1/admin/backup``: the whole configuration as an encrypted
+        file, opened again only with ``password``."""
+        body = json.dumps({"password": password}).encode()
+        return self._transfer("POST", "/api/v1/admin/backup", body, "application/json")[0]
+
+    def restore(self, file: FileInput, password: str, *, check: bool = True) -> Any:
+        """``POST /api/v1/admin/restore``. ``check=True`` (the default) only reads
+        the backup and says what it holds; ``check=False`` REPLACES the
+        appliance's configuration with it."""
+        fields = {"password": password, "check": "true" if check else "false"}
+        return self._upload("POST", "/api/v1/admin/restore", [("file", file)], fields)
+
+    def add_license(self, *files: FileInput) -> Any:
+        """``POST /api/v1/admin/licenses``: install one or more ``.lic`` files."""
+        return self._upload("POST", "/api/v1/admin/licenses", [("files", f) for f in files])
+
+    def set_avatar(self, file: FileInput) -> Any:
+        """``PUT /api/v1/me/avatar``: a PNG, JPEG or WebP picture under 2 MB."""
+        return self._upload("PUT", "/api/v1/me/avatar", [("file", file)])
+
+    def set_branding(self, slot: str, file: FileInput) -> Any:
+        """``PUT /api/v1/branding/{slot}``: upload a logo or icon."""
+        return self._upload("PUT", f"/api/v1/branding/{_q(slot)}", [("file", file)])
+
+    def upload_device_build(self, platform: str, file: FileInput, signature: FileInput) -> Any:
+        """``POST /api/v1/admin/devices/builds``: an agent build and its signature."""
+        return self._upload(
+            "POST",
+            "/api/v1/admin/devices/builds",
+            [("file", file), ("signature", signature)],
+            {"platform": platform},
+        )
+
+    def generate_connector_plugin(self, plugin_id: str, agent: str | None = None) -> bytes:
+        """``POST /api/v1/admin/connectors/plugins/{plugin_id}/generate``: the
+        plugin's ZIP file."""
+        body = json.dumps({"agent": agent or plugin_id}).encode()
+        path = f"/api/v1/admin/connectors/plugins/{_q(plugin_id)}/generate"
+        return self._transfer("POST", path, body, "application/json")[0]
+
     # -- organization, settings and licensing -----------------------------------
     def organization(self, **params: Any) -> Any:
         """``GET /api/v1/organization``."""
@@ -3690,21 +3772,9 @@ class FortiAIGate:
         """``PUT /api/v1/admin/deployment``."""
         return self.put("/api/v1/admin/deployment", body or {})
 
-    def add_license(self, body: Mapping[str, Any] | None = None) -> Any:
-        """``POST /api/v1/admin/licenses``."""
-        return self.post("/api/v1/admin/licenses", body)
-
     def delete_license(self, serial_number: str) -> Any:
         """``DELETE /api/v1/admin/licenses/{serial_number}``."""
         return self.delete(f"/api/v1/admin/licenses/{_q(serial_number)}")
-
-    def backup(self, body: Mapping[str, Any] | None = None) -> Any:
-        """``POST /api/v1/admin/backup``."""
-        return self.post("/api/v1/admin/backup", body)
-
-    def restore(self, body: Mapping[str, Any] | None = None) -> Any:
-        """``POST /api/v1/admin/restore``."""
-        return self.post("/api/v1/admin/restore", body)
 
     def setup_status(self, **params: Any) -> Any:
         """``GET /api/v1/setup-status``."""
@@ -3717,10 +3787,6 @@ class FortiAIGate:
     def branding(self, **params: Any) -> Any:
         """``GET /api/v1/branding``."""
         return self.get("/api/v1/branding", params or None)
-
-    def set_branding(self, slot: str, body: Mapping[str, Any] | None = None) -> Any:
-        """``PUT /api/v1/branding/{slot}``."""
-        return self.put(f"/api/v1/branding/{_q(slot)}", body or {})
 
     def delete_branding(self, slot: str) -> Any:
         """``DELETE /api/v1/branding/{slot}``."""
@@ -3750,10 +3816,6 @@ class FortiAIGate:
     def password_strength(self, body: Mapping[str, Any] | None = None) -> Any:
         """``POST /api/v1/me/password/strength``."""
         return self.post("/api/v1/me/password/strength", body)
-
-    def set_avatar(self, body: Mapping[str, Any] | None = None) -> Any:
-        """``PUT /api/v1/me/avatar``."""
-        return self.put("/api/v1/me/avatar", body or {})
 
     def delete_avatar(self, body: Mapping[str, Any] | None = None) -> Any:
         """``DELETE /api/v1/me/avatar``."""
@@ -4946,12 +5008,6 @@ class FortiAIGate:
         """``PATCH /api/v1/admin/connectors/plugins/{plugin_id}``."""
         return self.patch(f"/api/v1/admin/connectors/plugins/{_q(plugin_id)}", body or {})
 
-    def generate_connector_plugin(
-        self, plugin_id: str, body: Mapping[str, Any] | None = None
-    ) -> Any:
-        """``POST /api/v1/admin/connectors/plugins/{plugin_id}/generate``."""
-        return self.post(f"/api/v1/admin/connectors/plugins/{_q(plugin_id)}/generate", body)
-
     def connector_auth_sessions(self, **params: Any) -> Any:
         """``GET /api/v1/admin/connectors/plugins/auth-sessions``."""
         return self.get("/api/v1/admin/connectors/plugins/auth-sessions", params or None)
@@ -5009,10 +5065,6 @@ class FortiAIGate:
     def device_enrollment_code(self, body: Mapping[str, Any] | None = None) -> Any:
         """``POST /api/v1/admin/devices/plugin/enrollment-code``."""
         return self.post("/api/v1/admin/devices/plugin/enrollment-code", body)
-
-    def upload_device_build(self, body: Mapping[str, Any] | None = None) -> Any:
-        """``POST /api/v1/admin/devices/builds``."""
-        return self.post("/api/v1/admin/devices/builds", body)
 
     def delete_device_build(self, platform: str) -> Any:
         """``DELETE /api/v1/admin/devices/builds/{platform}``."""
@@ -5168,6 +5220,34 @@ _SINGULAR = {
 
 def _kind(kind: str) -> str:
     return _one_of("kind", kind, ("detectors", "guardrails", "policies"))
+
+
+FileInput = str | Path | tuple[str, bytes]
+"""An upload: a file path, or ``(file name, contents)``."""
+
+
+def _multipart(
+    files: Sequence[tuple[str, FileInput]], fields: Mapping[str, str]
+) -> tuple[bytes, str]:
+    boundary = f"----faig{os.urandom(16).hex()}"
+    parts: list[bytes] = []
+    for name, value in fields.items():
+        head = f'--{boundary}\r\nContent-Disposition: form-data; name="{name}"\r\n\r\n'
+        parts.append(head.encode() + value.encode() + b"\r\n")
+    for name, item in files:
+        if isinstance(item, tuple):
+            filename, data = item
+        else:
+            filename, data = Path(item).name, Path(item).read_bytes()
+        filename = re.sub(r'["\r\n]', "_", filename)
+        kind = mimetypes.guess_type(filename)[0] or "application/octet-stream"
+        head = (
+            f'--{boundary}\r\nContent-Disposition: form-data; name="{name}"; '
+            f'filename="{filename}"\r\nContent-Type: {kind}\r\n\r\n'
+        )
+        parts.append(head.encode() + data + b"\r\n")
+    parts.append(f"--{boundary}--\r\n".encode())
+    return b"".join(parts), f"multipart/form-data; boundary={boundary}"
 
 
 def _provider_access(provider_ids: Iterable[str]) -> list[dict[str, Any]]:

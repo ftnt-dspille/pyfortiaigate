@@ -237,14 +237,10 @@ The rest of the console's operations. Each returns the decoded JSON; a `GET` tak
 | [`update_system_settings(body)`](reference/client.md#pyfortiaigate.FortiAIGate.update_system_settings) | `PATCH /api/v1/admin/system-settings` | Any |  |
 | [`deployment()`](reference/client.md#pyfortiaigate.FortiAIGate.deployment) | `GET /api/v1/admin/deployment` | Any |  |
 | [`update_deployment(body)`](reference/client.md#pyfortiaigate.FortiAIGate.update_deployment) | `PUT /api/v1/admin/deployment` | Any |  |
-| [`add_license(body)`](reference/client.md#pyfortiaigate.FortiAIGate.add_license) | `POST /api/v1/admin/licenses` | Any |  |
 | [`delete_license(serial_number)`](reference/client.md#pyfortiaigate.FortiAIGate.delete_license) | `DELETE /api/v1/admin/licenses/{id}` | Any |  |
-| [`backup(body)`](reference/client.md#pyfortiaigate.FortiAIGate.backup) | `POST /api/v1/admin/backup` | Any |  |
-| [`restore(body)`](reference/client.md#pyfortiaigate.FortiAIGate.restore) | `POST /api/v1/admin/restore` | Any |  |
 | [`setup_status()`](reference/client.md#pyfortiaigate.FortiAIGate.setup_status) | `GET /api/v1/setup-status` | Any |  |
 | [`setup(body)`](reference/client.md#pyfortiaigate.FortiAIGate.setup) | `POST /api/v1/setup` | Any |  |
 | [`branding()`](reference/client.md#pyfortiaigate.FortiAIGate.branding) | `GET /api/v1/branding` | Any |  |
-| [`set_branding(slot, body)`](reference/client.md#pyfortiaigate.FortiAIGate.set_branding) | `PUT /api/v1/branding/{id}` | Any |  |
 | [`delete_branding(slot)`](reference/client.md#pyfortiaigate.FortiAIGate.delete_branding) | `DELETE /api/v1/branding/{id}` | Any |  |
 | [`auth_config()`](reference/client.md#pyfortiaigate.FortiAIGate.auth_config) | `GET /api/v1/auth/config` | Any |  |
 | [`client_logs()`](reference/client.md#pyfortiaigate.FortiAIGate.client_logs) | `GET /api/v1/admin/client-logs` | Any |  |
@@ -257,7 +253,6 @@ The rest of the console's operations. Each returns the decoded JSON; a `GET` tak
 | [`dashboard()`](reference/client.md#pyfortiaigate.FortiAIGate.dashboard) | `GET /api/v1/me/dashboard` | Any |  |
 | [`change_password(body)`](reference/client.md#pyfortiaigate.FortiAIGate.change_password) | `POST /api/v1/me/password` | Any |  |
 | [`password_strength(body)`](reference/client.md#pyfortiaigate.FortiAIGate.password_strength) | `POST /api/v1/me/password/strength` | Any |  |
-| [`set_avatar(body)`](reference/client.md#pyfortiaigate.FortiAIGate.set_avatar) | `PUT /api/v1/me/avatar` | Any |  |
 | [`delete_avatar(body)`](reference/client.md#pyfortiaigate.FortiAIGate.delete_avatar) | `DELETE /api/v1/me/avatar` | Any |  |
 | [`revoke_session(family_id, body)`](reference/client.md#pyfortiaigate.FortiAIGate.revoke_session) | `POST /api/v1/me/auth/frontend-sessions/{id}/revoke` | Any |  |
 | [`my_models()`](reference/client.md#pyfortiaigate.FortiAIGate.my_models) | `GET /api/v1/me/models` | Any |  |
@@ -556,7 +551,6 @@ The rest of the console's operations. Each returns the decoded JSON; a `GET` tak
 | [`update_connector_device(device_id, body)`](reference/client.md#pyfortiaigate.FortiAIGate.update_connector_device) | `PATCH /api/v1/admin/connectors/devices/{id}` | Any |  |
 | [`connector_plugins()`](reference/client.md#pyfortiaigate.FortiAIGate.connector_plugins) | `GET /api/v1/admin/connectors/plugins` | Any |  |
 | [`update_connector_plugin(plugin_id, body)`](reference/client.md#pyfortiaigate.FortiAIGate.update_connector_plugin) | `PATCH /api/v1/admin/connectors/plugins/{id}` | Any |  |
-| [`generate_connector_plugin(plugin_id, body)`](reference/client.md#pyfortiaigate.FortiAIGate.generate_connector_plugin) | `POST /api/v1/admin/connectors/plugins/{id}/generate` | Any |  |
 | [`connector_auth_sessions()`](reference/client.md#pyfortiaigate.FortiAIGate.connector_auth_sessions) | `GET /api/v1/admin/connectors/plugins/auth-sessions` | Any |  |
 | [`connector_applications()`](reference/client.md#pyfortiaigate.FortiAIGate.connector_applications) | `GET /api/v1/admin/connectors/applications` | Any |  |
 | [`create_connector_application(body)`](reference/client.md#pyfortiaigate.FortiAIGate.create_connector_application) | `POST /api/v1/admin/connectors/applications` | Any |  |
@@ -571,7 +565,6 @@ The rest of the console's operations. Each returns the decoded JSON; a `GET` tak
 | [`update_device_plugin(body)`](reference/client.md#pyfortiaigate.FortiAIGate.update_device_plugin) | `PATCH /api/v1/admin/devices/plugin` | Any |  |
 | [`configure_device_plugin(body)`](reference/client.md#pyfortiaigate.FortiAIGate.configure_device_plugin) | `POST /api/v1/admin/devices/plugin/configure` | Any |  |
 | [`device_enrollment_code(body)`](reference/client.md#pyfortiaigate.FortiAIGate.device_enrollment_code) | `POST /api/v1/admin/devices/plugin/enrollment-code` | Any |  |
-| [`upload_device_build(body)`](reference/client.md#pyfortiaigate.FortiAIGate.upload_device_build) | `POST /api/v1/admin/devices/builds` | Any |  |
 | [`delete_device_build(platform)`](reference/client.md#pyfortiaigate.FortiAIGate.delete_device_build) | `DELETE /api/v1/admin/devices/builds/{id}` | Any |  |
 
 ## Organization-wide reads: all operations
@@ -591,3 +584,15 @@ The rest of the console's operations. Each returns the decoded JSON; a `GET` tak
 | [`update_workspace_permission_profile(ws_id, profile_id, body)`](reference/client.md#pyfortiaigate.FortiAIGate.update_workspace_permission_profile) | `PUT /api/v1/workspaces/{id}/permission-profiles/{id}` | Any |  |
 | [`delete_workspace_permission_profile(ws_id, profile_id)`](reference/client.md#pyfortiaigate.FortiAIGate.delete_workspace_permission_profile) | `DELETE /api/v1/workspaces/{id}/permission-profiles/{id}` | Any |  |
 | [`workspace_permission_profile_holders(ws_id, profile_id)`](reference/client.md#pyfortiaigate.FortiAIGate.workspace_permission_profile_holders) | `GET /api/v1/workspaces/{id}/permission-profiles/{id}/holders` | Any |  |
+
+## Files: uploads and downloads
+
+| Method | HTTP | Returns | Notes |
+|---|---|---|---|
+| [`backup(password)`](reference/client.md#pyfortiaigate.FortiAIGate.backup) | `POST /api/v1/admin/backup` | bytes | The encrypted backup file. |
+| [`restore(file, password, check=)`](reference/client.md#pyfortiaigate.FortiAIGate.restore) | `POST /api/v1/admin/restore` | Any | `check=True`, the default, changes nothing. |
+| [`add_license(*files)`](reference/client.md#pyfortiaigate.FortiAIGate.add_license) | `POST /api/v1/admin/licenses` | Any |  |
+| [`set_avatar(file)`](reference/client.md#pyfortiaigate.FortiAIGate.set_avatar) | `PUT /api/v1/me/avatar` | Any |  |
+| [`set_branding(slot, file)`](reference/client.md#pyfortiaigate.FortiAIGate.set_branding) | `PUT /api/v1/branding/{id}` | Any |  |
+| [`upload_device_build(platform, file, signature)`](reference/client.md#pyfortiaigate.FortiAIGate.upload_device_build) | `POST /api/v1/admin/devices/builds` | Any |  |
+| [`generate_connector_plugin(plugin_id, agent)`](reference/client.md#pyfortiaigate.FortiAIGate.generate_connector_plugin) | `POST /api/v1/admin/connectors/plugins/{id}/generate` | bytes | The plugin ZIP. |

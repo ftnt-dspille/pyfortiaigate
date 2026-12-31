@@ -95,12 +95,13 @@ def _handler(fake: FakeFaig) -> type[BaseHTTPRequestHandler]:
             n = int(self.headers.get("Content-Length") or 0)
             raw = self.rfile.read(n) if n else b""
             u = urlsplit(self.path)
+            multipart = self.headers.get("Content-Type", "").startswith("multipart/")
             seen = Seen(
                 self.command,
                 u.path,
                 u.query,
                 {k.lower(): v for k, v in self.headers.items()},
-                json.loads(raw) if raw else None,
+                (raw if multipart else json.loads(raw)) if raw else None,
             )
             fake.seen.append(seen)
             status, body, headers = fake.respond(seen)
