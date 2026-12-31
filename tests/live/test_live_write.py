@@ -33,6 +33,7 @@ from pyfortiaigate import (
 )
 
 WORKSPACE = os.environ.get("FAIG_WRITE_WORKSPACE", "")
+PROVIDER = os.environ.get("FAIG_TEST_PROVIDER", "openai")
 PREFIX = "pytest-"
 RUN = PREFIX + uuid.uuid4().hex[:8]
 SECRET_TEXT = "the launch code is ZEBRA-7731"  # what the test detector blocks
@@ -174,7 +175,7 @@ def test_guardrail_scan(faig: FortiAIGate, state: dict[str, Any]) -> None:
 
 def test_create_and_approve_policy(faig: FortiAIGate, ws: str, state: dict[str, Any]) -> None:
     need(state, "gr")
-    p = faig.create_policy(ws, f"{RUN}-pol", [state["gr"]], [state["gr"]], provider_ids=["openai"])
+    p = faig.create_policy(ws, f"{RUN}-pol", [state["gr"]], [state["gr"]], provider_ids=[PROVIDER])
     state["pol"] = p["id"]
     approve_new(faig, ws, "policies", p)
     live = faig.policy_by_name(ws, f"{RUN}-pol")
@@ -185,7 +186,7 @@ def test_create_and_approve_policy(faig: FortiAIGate, ws: str, state: dict[str, 
 def test_create_virtual_key(faig: FortiAIGate, ws: str, state: dict[str, Any]) -> None:
     need(state, "pol")
     key = faig.create_virtual_key(
-        ws, f"{RUN}-key", policy_ids=[state["pol"]], provider_ids=["openai"]
+        ws, f"{RUN}-key", policy_ids=[state["pol"]], provider_ids=[PROVIDER]
     )
     secret = secret_from_response(key)
     assert secret, f"no one-time secret in {sorted(key)}"
@@ -209,7 +210,7 @@ def _model(faig: FortiAIGate, ws: str) -> str:
         return os.environ["FAIG_TEST_MODEL"]
     w = next(x for x in faig.workspaces() if x["id"] == ws)
     for access in w.get("providerAccess") or []:
-        if access.get("providerId") == "openai":
+        if access.get("providerId") == PROVIDER:
             for m in access.get("models") or []:
                 if m.get("enabled"):
                     return str(m["publicName"])

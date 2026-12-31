@@ -27,6 +27,7 @@ from pyfortiaigate import (
 from .test_live_write import PREFIX, sweep
 
 WORKSPACE = os.environ.get("FAIG_WRITE_WORKSPACE", "")
+PROVIDER = os.environ.get("FAIG_TEST_PROVIDER", "openai")
 RUN = PREFIX + "ws-" + uuid.uuid4().hex[:8]
 
 pytestmark = [
@@ -130,12 +131,12 @@ def test_guardrail_and_policy_then_update_policy(
     approve_new(faig, ws, "detectors", det)
     g = faig.create_guardrail(ws, f"{RUN}-gr", [det.get("uuid") or det["id"]])
     approve_new(faig, ws, "guardrails", g)
-    p = faig.create_policy(ws, f"{RUN}-pol", [g["id"]], [g["id"]], provider_ids=["openai"])
+    p = faig.create_policy(ws, f"{RUN}-pol", [g["id"]], [g["id"]], provider_ids=[PROVIDER])
     approve_new(faig, ws, "policies", p)
     state["pol"], state["gr"] = p["id"], g["id"]
     state["det"] = det.get("uuid") or det["id"]
     faig.update_policy(
-        ws, p["id"], f"{RUN}-pol", [g["id"]], [], provider_ids=["openai"], description="edited"
+        ws, p["id"], f"{RUN}-pol", [g["id"]], [], provider_ids=[PROVIDER], description="edited"
     )
     live = faig.policy_by_name(ws, f"{RUN}-pol")
     assert live
@@ -144,7 +145,7 @@ def test_guardrail_and_policy_then_update_policy(
     assert live["description"] == "edited"
     assert live["outputGuardrailIds"] == []
     assert not live.get("hasPendingChange")
-    faig.update_policy(ws, p["id"], f"{RUN}-pol", [g["id"]], [g["id"]], provider_ids=["openai"])
+    faig.update_policy(ws, p["id"], f"{RUN}-pol", [g["id"]], [g["id"]], provider_ids=[PROVIDER])
 
 
 @pytest.mark.parametrize("path", ["workspace", "org"])
@@ -181,7 +182,7 @@ def test_withdraw_a_pending_submission(
         find = lambda: faig.guardrail_by_name(ws, f"{RUN}-wd-gr")  # noqa: E731
     else:
         obj = faig.create_policy(
-            ws, f"{RUN}-wd-pol", [state["gr"]], [state["gr"]], provider_ids=["openai"]
+            ws, f"{RUN}-wd-pol", [state["gr"]], [state["gr"]], provider_ids=[PROVIDER]
         )
         find = lambda: faig.policy_by_name(ws, f"{RUN}-wd-pol")  # noqa: E731
     faig.submit(ws, kind, obj["id"])
@@ -206,7 +207,7 @@ def _model(faig: FortiAIGate, ws: str) -> str:
     wid = faig.resolve_workspace(ws)
     w = next(x for x in faig.workspaces() if x["id"] == wid)
     for access in w.get("providerAccess") or []:
-        if access.get("providerId") == "openai":
+        if access.get("providerId") == PROVIDER:
             for m in access.get("models") or []:
                 if m.get("enabled"):
                     return str(m["publicName"])
@@ -218,7 +219,7 @@ def test_workspace_key_lifecycle_and_models(
 ) -> None:
     need(state, "pol")
     key = faig.create_virtual_key(
-        ws, f"{RUN}-key", policy_ids=[state["pol"]], provider_ids=["openai"]
+        ws, f"{RUN}-key", policy_ids=[state["pol"]], provider_ids=[PROVIDER]
     )
     secret = secret_from_response(key)
     assert secret
