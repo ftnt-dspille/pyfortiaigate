@@ -19,4 +19,6 @@ with connect() as faig:
 
     check = faig.check_key(KEY)
     print(f"\nKey valid: {check['valid']} (HTTP {check['http_status']})")
-    print("Models it may call:", ", ".join(faig.available_models(KEY)))
+    models = faig.available_models(KEY)
+    more = f", ... ({len(models)} in all)" if len(models) > 3 else ""
+    print("Models it may call:", ", ".join(models[:3]) + more)
