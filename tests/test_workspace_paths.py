@@ -22,10 +22,14 @@ ORG_ONLY = {
     "permission_profiles",
     "approve",
     "reject",
+    "org_workspace",
+    "org_workspace_members",
+    "permission_profile_options",
+    "update_workspace",
 }
 
 # Helpers that build a workspace path from ws_id.
-WS_PATH_MARKERS = ("/api/v1/workspaces", "_logs_base", "_key_path", "_base(")
+WS_PATH_MARKERS = ("/api/v1/workspaces", "_scoped", "_key_path", "_base(")
 
 
 def test_every_ws_id_method_can_reach_a_workspace_path() -> None:

@@ -215,3 +215,379 @@ Authenticated with a virtual key secret, never the session.
 | [`can_use_model(api_key, model)`](reference/client.md#pyfortiaigate.FortiAIGate.can_use_model) | `GET /ai/openai/v1/models` | bool | `model in available_models(api_key)`. |
 | [`chat_completion(api_key, model, messages, max_tokens=, temperature=, **extra)`](reference/client.md#pyfortiaigate.FortiAIGate.chat_completion) | `POST /ai/openai/v1/chat/completions` | [ChatCompletion](reference/types.md#chatcompletion) | A guardrail block is a 200; test it with [`blocked()`](reference/helpers.md#pyfortiaigate.blocked). A model the key lacks raises `ModelNotAvailable`. |
 | [`chat_completion_stream(api_key, model, messages, max_tokens=, temperature=, **extra)`](reference/client.md#pyfortiaigate.FortiAIGate.chat_completion_stream) | `POST /ai/openai/v1/chat/completions` (`stream: true`) | Iterator\[dict\[str, Any\]\] | Yields chunks; a block arrives as a `content_filter` chunk. [`collect_stream()`](reference/helpers.md#pyfortiaigate.collect_stream) joins them. |
+
+<!-- generated-operations -->
+
+The rest of the console's operations. Each returns the decoded JSON; a `GET` takes the console's query parameters as keywords and a write takes the request body as a dict.
+
+## Organization, settings and licensing: all operations
+
+| Method | HTTP | Returns | Notes |
+|---|---|---|---|
+| [`organization()`](reference/client.md#pyfortiaigate.FortiAIGate.organization) | `GET /api/v1/organization` | Any |  |
+| [`update_organization(body)`](reference/client.md#pyfortiaigate.FortiAIGate.update_organization) | `PATCH /api/v1/organization` | Any |  |
+| [`security_settings()`](reference/client.md#pyfortiaigate.FortiAIGate.security_settings) | `GET /api/v1/settings/security` | Any |  |
+| [`update_security_settings(body)`](reference/client.md#pyfortiaigate.FortiAIGate.update_security_settings) | `PATCH /api/v1/settings/security` | Any |  |
+| [`general_settings()`](reference/client.md#pyfortiaigate.FortiAIGate.general_settings) | `GET /api/v1/settings/general` | Any |  |
+| [`update_general_settings(body)`](reference/client.md#pyfortiaigate.FortiAIGate.update_general_settings) | `PATCH /api/v1/settings/general` | Any |  |
+| [`email_settings()`](reference/client.md#pyfortiaigate.FortiAIGate.email_settings) | `GET /api/v1/settings/email` | Any |  |
+| [`update_email_settings(body)`](reference/client.md#pyfortiaigate.FortiAIGate.update_email_settings) | `PUT /api/v1/settings/email` | Any |  |
+| [`send_test_email(body)`](reference/client.md#pyfortiaigate.FortiAIGate.send_test_email) | `POST /api/v1/settings/email/test` | Any |  |
+| [`system_settings()`](reference/client.md#pyfortiaigate.FortiAIGate.system_settings) | `GET /api/v1/admin/system-settings` | Any |  |
+| [`update_system_settings(body)`](reference/client.md#pyfortiaigate.FortiAIGate.update_system_settings) | `PATCH /api/v1/admin/system-settings` | Any |  |
+| [`deployment()`](reference/client.md#pyfortiaigate.FortiAIGate.deployment) | `GET /api/v1/admin/deployment` | Any |  |
+| [`update_deployment(body)`](reference/client.md#pyfortiaigate.FortiAIGate.update_deployment) | `PUT /api/v1/admin/deployment` | Any |  |
+| [`add_license(body)`](reference/client.md#pyfortiaigate.FortiAIGate.add_license) | `POST /api/v1/admin/licenses` | Any |  |
+| [`delete_license(serial_number)`](reference/client.md#pyfortiaigate.FortiAIGate.delete_license) | `DELETE /api/v1/admin/licenses/{id}` | Any |  |
+| [`backup(body)`](reference/client.md#pyfortiaigate.FortiAIGate.backup) | `POST /api/v1/admin/backup` | Any |  |
+| [`restore(body)`](reference/client.md#pyfortiaigate.FortiAIGate.restore) | `POST /api/v1/admin/restore` | Any |  |
+| [`setup_status()`](reference/client.md#pyfortiaigate.FortiAIGate.setup_status) | `GET /api/v1/setup-status` | Any |  |
+| [`setup(body)`](reference/client.md#pyfortiaigate.FortiAIGate.setup) | `POST /api/v1/setup` | Any |  |
+| [`branding()`](reference/client.md#pyfortiaigate.FortiAIGate.branding) | `GET /api/v1/branding` | Any |  |
+| [`set_branding(slot, body)`](reference/client.md#pyfortiaigate.FortiAIGate.set_branding) | `PUT /api/v1/branding/{id}` | Any |  |
+| [`delete_branding(slot)`](reference/client.md#pyfortiaigate.FortiAIGate.delete_branding) | `DELETE /api/v1/branding/{id}` | Any |  |
+| [`auth_config()`](reference/client.md#pyfortiaigate.FortiAIGate.auth_config) | `GET /api/v1/auth/config` | Any |  |
+| [`client_logs()`](reference/client.md#pyfortiaigate.FortiAIGate.client_logs) | `GET /api/v1/admin/client-logs` | Any |  |
+| [`image_metadata()`](reference/client.md#pyfortiaigate.FortiAIGate.image_metadata) | `GET /api/image/metadata` | Any |  |
+
+## Signed-in user: all operations
+
+| Method | HTTP | Returns | Notes |
+|---|---|---|---|
+| [`dashboard()`](reference/client.md#pyfortiaigate.FortiAIGate.dashboard) | `GET /api/v1/me/dashboard` | Any |  |
+| [`change_password(body)`](reference/client.md#pyfortiaigate.FortiAIGate.change_password) | `POST /api/v1/me/password` | Any |  |
+| [`password_strength(body)`](reference/client.md#pyfortiaigate.FortiAIGate.password_strength) | `POST /api/v1/me/password/strength` | Any |  |
+| [`set_avatar(body)`](reference/client.md#pyfortiaigate.FortiAIGate.set_avatar) | `PUT /api/v1/me/avatar` | Any |  |
+| [`delete_avatar(body)`](reference/client.md#pyfortiaigate.FortiAIGate.delete_avatar) | `DELETE /api/v1/me/avatar` | Any |  |
+| [`revoke_session(family_id, body)`](reference/client.md#pyfortiaigate.FortiAIGate.revoke_session) | `POST /api/v1/me/auth/frontend-sessions/{id}/revoke` | Any |  |
+| [`my_models()`](reference/client.md#pyfortiaigate.FortiAIGate.my_models) | `GET /api/v1/me/models` | Any |  |
+| [`my_resources()`](reference/client.md#pyfortiaigate.FortiAIGate.my_resources) | `GET /api/v1/me/resources` | Any |  |
+| [`my_permission_profiles()`](reference/client.md#pyfortiaigate.FortiAIGate.my_permission_profiles) | `GET /api/v1/me/permission-profiles` | Any |  |
+| [`my_prompts()`](reference/client.md#pyfortiaigate.FortiAIGate.my_prompts) | `GET /api/v1/me/prompts` | Any |  |
+| [`my_prompt(prompt_id)`](reference/client.md#pyfortiaigate.FortiAIGate.my_prompt) | `GET /api/v1/me/prompts/{id}` | Any |  |
+| [`my_key_options(ws_id)`](reference/client.md#pyfortiaigate.FortiAIGate.my_key_options) | `GET /api/v1/me/workspaces/{id}/key-options` | Any |  |
+| [`my_workspace_members(ws_id)`](reference/client.md#pyfortiaigate.FortiAIGate.my_workspace_members) | `GET /api/v1/me/workspaces/{id}/members` | Any |  |
+
+## Users, invitations and sign-in providers: all operations
+
+| Method | HTTP | Returns | Notes |
+|---|---|---|---|
+| [`update_user(user_id, body)`](reference/client.md#pyfortiaigate.FortiAIGate.update_user) | `PUT /api/v1/admin/users/{id}` | Any |  |
+| [`bulk_delete_users(body)`](reference/client.md#pyfortiaigate.FortiAIGate.bulk_delete_users) | `POST /api/v1/admin/users/bulk-delete` | Any |  |
+| [`user_resources(user_id)`](reference/client.md#pyfortiaigate.FortiAIGate.user_resources) | `GET /api/v1/admin/users/{id}/resources` | Any |  |
+| [`user_role_options()`](reference/client.md#pyfortiaigate.FortiAIGate.user_role_options) | `GET /api/v1/admin/users/role-options` | Any |  |
+| [`scim_activity()`](reference/client.md#pyfortiaigate.FortiAIGate.scim_activity) | `GET /api/v1/admin/users/scim-activity` | Any |  |
+| [`reset_user_password(user_id, body)`](reference/client.md#pyfortiaigate.FortiAIGate.reset_user_password) | `POST /api/v1/admin/users/{id}/password/reset` | Any |  |
+| [`setup_local_signin(user_id, body)`](reference/client.md#pyfortiaigate.FortiAIGate.setup_local_signin) | `POST /api/v1/admin/users/{id}/local-signin-setup` | Any |  |
+| [`complete_local_signin(body)`](reference/client.md#pyfortiaigate.FortiAIGate.complete_local_signin) | `POST /api/v1/local-signin-setup/complete` | Any |  |
+| [`set_permission_override(user_id, body)`](reference/client.md#pyfortiaigate.FortiAIGate.set_permission_override) | `PUT /api/v1/admin/users/{id}/permission-profile-override` | Any |  |
+| [`invitation(invitation_id)`](reference/client.md#pyfortiaigate.FortiAIGate.invitation) | `GET /api/v1/invitations/{id}` | Any |  |
+| [`identify_invitation(invitation_id, body)`](reference/client.md#pyfortiaigate.FortiAIGate.identify_invitation) | `POST /api/v1/invitations/{id}/identify` | Any |  |
+| [`invitation_password_strength(invitation_id, body)`](reference/client.md#pyfortiaigate.FortiAIGate.invitation_password_strength) | `POST /api/v1/invitations/{id}/password/strength` | Any |  |
+| [`email_capability()`](reference/client.md#pyfortiaigate.FortiAIGate.email_capability) | `GET /api/v1/admin/user-invitations/email-capability` | Any |  |
+| [`user_provisioning()`](reference/client.md#pyfortiaigate.FortiAIGate.user_provisioning) | `GET /api/v1/admin/user-provisioning` | Any |  |
+| [`update_user_provisioning(body)`](reference/client.md#pyfortiaigate.FortiAIGate.update_user_provisioning) | `PUT /api/v1/admin/user-provisioning` | Any |  |
+| [`rotate_provisioning_token(body)`](reference/client.md#pyfortiaigate.FortiAIGate.rotate_provisioning_token) | `POST /api/v1/admin/user-provisioning/rotate-token` | Any |  |
+| [`provisioning_group_options()`](reference/client.md#pyfortiaigate.FortiAIGate.provisioning_group_options) | `GET /api/v1/admin/user-provisioning/group-options` | Any |  |
+| [`authentication()`](reference/client.md#pyfortiaigate.FortiAIGate.authentication) | `GET /api/v1/admin/authentication` | Any |  |
+| [`auth_providers()`](reference/client.md#pyfortiaigate.FortiAIGate.auth_providers) | `GET /api/v1/admin/authentication/providers` | Any |  |
+| [`update_auth_provider(provider_id, body)`](reference/client.md#pyfortiaigate.FortiAIGate.update_auth_provider) | `PUT /api/v1/admin/authentication/providers/{id}` | Any |  |
+| [`set_auth_provider_activation(provider_id, body)`](reference/client.md#pyfortiaigate.FortiAIGate.set_auth_provider_activation) | `PUT /api/v1/admin/authentication/providers/{id}/activation` | Any |  |
+| [`auth_provider_activation_preview(provider_id)`](reference/client.md#pyfortiaigate.FortiAIGate.auth_provider_activation_preview) | `GET /api/v1/admin/authentication/providers/{id}/activation-preview` | Any |  |
+| [`check_auth_provider(provider_id, body)`](reference/client.md#pyfortiaigate.FortiAIGate.check_auth_provider) | `POST /api/v1/admin/authentication/providers/{id}/check` | Any |  |
+| [`prepare_auth_provider_sp(provider_id, body)`](reference/client.md#pyfortiaigate.FortiAIGate.prepare_auth_provider_sp) | `POST /api/v1/admin/authentication/providers/{id}/prepare-sp` | Any |  |
+| [`regenerate_auth_provider_sp(provider_id, body)`](reference/client.md#pyfortiaigate.FortiAIGate.regenerate_auth_provider_sp) | `POST /api/v1/admin/authentication/providers/{id}/regenerate-sp` | Any |  |
+| [`rotate_auth_provider_scim_token(provider_id, body)`](reference/client.md#pyfortiaigate.FortiAIGate.rotate_auth_provider_scim_token) | `POST /api/v1/admin/authentication/providers/{id}/scim/rotate-token` | Any |  |
+| [`start_test_signin(provider_id, body)`](reference/client.md#pyfortiaigate.FortiAIGate.start_test_signin) | `POST /api/v1/admin/authentication/providers/{id}/test-sign-in` | Any |  |
+| [`test_signin(provider_id, test_id)`](reference/client.md#pyfortiaigate.FortiAIGate.test_signin) | `GET /api/v1/admin/authentication/providers/{id}/test-sign-in/{id}` | Any |  |
+| [`cancel_test_signin(provider_id, test_id)`](reference/client.md#pyfortiaigate.FortiAIGate.cancel_test_signin) | `DELETE /api/v1/admin/authentication/providers/{id}/test-sign-in/{id}` | Any |  |
+
+## Roles, access profiles, permission profiles and API tokens: all operations
+
+| Method | HTTP | Returns | Notes |
+|---|---|---|---|
+| [`roles()`](reference/client.md#pyfortiaigate.FortiAIGate.roles) | `GET /api/v1/admin/roles` | Any |  |
+| [`org_role(role_id)`](reference/client.md#pyfortiaigate.FortiAIGate.org_role) | `GET /api/v1/admin/roles/{id}` | Any |  |
+| [`create_role(body)`](reference/client.md#pyfortiaigate.FortiAIGate.create_role) | `POST /api/v1/admin/roles` | Any |  |
+| [`update_role(role_id, body)`](reference/client.md#pyfortiaigate.FortiAIGate.update_role) | `PUT /api/v1/admin/roles/{id}` | Any |  |
+| [`delete_role(role_id)`](reference/client.md#pyfortiaigate.FortiAIGate.delete_role) | `DELETE /api/v1/admin/roles/{id}` | Any |  |
+| [`role_impact(role_id, body)`](reference/client.md#pyfortiaigate.FortiAIGate.role_impact) | `POST /api/v1/admin/roles/{id}/impact` | Any |  |
+| [`role_options()`](reference/client.md#pyfortiaigate.FortiAIGate.role_options) | `GET /api/v1/admin/roles/options` | Any |  |
+| [`access_profiles()`](reference/client.md#pyfortiaigate.FortiAIGate.access_profiles) | `GET /api/v1/admin/access-profiles` | Any |  |
+| [`access_profile(profile_id)`](reference/client.md#pyfortiaigate.FortiAIGate.access_profile) | `GET /api/v1/admin/access-profiles/{id}` | Any |  |
+| [`create_access_profile(body)`](reference/client.md#pyfortiaigate.FortiAIGate.create_access_profile) | `POST /api/v1/admin/access-profiles` | Any |  |
+| [`update_access_profile(profile_id, body)`](reference/client.md#pyfortiaigate.FortiAIGate.update_access_profile) | `PUT /api/v1/admin/access-profiles/{id}` | Any |  |
+| [`delete_access_profile(profile_id)`](reference/client.md#pyfortiaigate.FortiAIGate.delete_access_profile) | `DELETE /api/v1/admin/access-profiles/{id}` | Any |  |
+| [`duplicate_access_profile(profile_id, body)`](reference/client.md#pyfortiaigate.FortiAIGate.duplicate_access_profile) | `POST /api/v1/admin/access-profiles/{id}/duplicate` | Any |  |
+| [`access_profile_impact(profile_id)`](reference/client.md#pyfortiaigate.FortiAIGate.access_profile_impact) | `GET /api/v1/admin/access-profiles/{id}/impact` | Any |  |
+| [`access_profile_resource_catalog()`](reference/client.md#pyfortiaigate.FortiAIGate.access_profile_resource_catalog) | `GET /api/v1/admin/access-profiles/resource-catalog` | Any |  |
+| [`org_permission_profiles()`](reference/client.md#pyfortiaigate.FortiAIGate.org_permission_profiles) | `GET /api/v1/admin/permission-profiles` | Any |  |
+| [`org_permission_profile(profile_id)`](reference/client.md#pyfortiaigate.FortiAIGate.org_permission_profile) | `GET /api/v1/admin/permission-profiles/{id}` | Any |  |
+| [`create_org_permission_profile(body)`](reference/client.md#pyfortiaigate.FortiAIGate.create_org_permission_profile) | `POST /api/v1/admin/permission-profiles` | Any |  |
+| [`update_org_permission_profile(profile_id, body)`](reference/client.md#pyfortiaigate.FortiAIGate.update_org_permission_profile) | `PUT /api/v1/admin/permission-profiles/{id}` | Any |  |
+| [`delete_org_permission_profile(profile_id)`](reference/client.md#pyfortiaigate.FortiAIGate.delete_org_permission_profile) | `DELETE /api/v1/admin/permission-profiles/{id}` | Any |  |
+| [`org_permission_profile_holders(profile_id)`](reference/client.md#pyfortiaigate.FortiAIGate.org_permission_profile_holders) | `GET /api/v1/admin/permission-profiles/{id}/holders` | Any |  |
+| [`permission_profile_options(ws_id)`](reference/client.md#pyfortiaigate.FortiAIGate.permission_profile_options) | `GET /api/v1/admin/workspaces/{id}/permission-profile-options` | Any |  |
+| [`access_tokens()`](reference/client.md#pyfortiaigate.FortiAIGate.access_tokens) | `GET /api/v1/admin/access-tokens` | Any |  |
+| [`create_access_token(body)`](reference/client.md#pyfortiaigate.FortiAIGate.create_access_token) | `POST /api/v1/admin/access-tokens` | Any |  |
+| [`update_access_token(token_id, body)`](reference/client.md#pyfortiaigate.FortiAIGate.update_access_token) | `PATCH /api/v1/admin/access-tokens/{id}` | Any |  |
+| [`delete_access_token(token_id)`](reference/client.md#pyfortiaigate.FortiAIGate.delete_access_token) | `DELETE /api/v1/admin/access-tokens/{id}` | Any |  |
+| [`regenerate_access_token(token_id, body)`](reference/client.md#pyfortiaigate.FortiAIGate.regenerate_access_token) | `POST /api/v1/admin/access-tokens/{id}/regenerate` | Any |  |
+| [`revoke_access_token(token_id, body)`](reference/client.md#pyfortiaigate.FortiAIGate.revoke_access_token) | `POST /api/v1/admin/access-tokens/{id}/revoke` | Any |  |
+| [`access_token_scope_options()`](reference/client.md#pyfortiaigate.FortiAIGate.access_token_scope_options) | `GET /api/v1/admin/access-tokens/scope-options` | Any |  |
+
+## Workspaces, members and projects: all operations
+
+| Method | HTTP | Returns | Notes |
+|---|---|---|---|
+| [`update_workspace(ws_id, body)`](reference/client.md#pyfortiaigate.FortiAIGate.update_workspace) | `PUT /api/v1/admin/workspaces/{id}` | Any |  |
+| [`update_workspace_settings(ws_id, body)`](reference/client.md#pyfortiaigate.FortiAIGate.update_workspace_settings) | `PUT /api/v1/workspaces/{id}` | Any |  |
+| [`add_workspace_member(ws_id, body)`](reference/client.md#pyfortiaigate.FortiAIGate.add_workspace_member) | `POST /api/v1/workspaces/{id}/members` | Any |  |
+| [`remove_workspace_member(ws_id, member_id)`](reference/client.md#pyfortiaigate.FortiAIGate.remove_workspace_member) | `DELETE /api/v1/workspaces/{id}/members/{id}` | Any |  |
+| [`set_member_permission_profile(ws_id, user_id, body)`](reference/client.md#pyfortiaigate.FortiAIGate.set_member_permission_profile) | `PUT /api/v1/workspaces/{id}/members/{id}/permission-profile` | Any |  |
+| [`member_resources(ws_id, user_id)`](reference/client.md#pyfortiaigate.FortiAIGate.member_resources) | `GET /api/v1/workspaces/{id}/members/{id}/resources` | Any |  |
+| [`member_permissions(ws_id)`](reference/client.md#pyfortiaigate.FortiAIGate.member_permissions) | `GET /api/v1/workspaces/{id}/member-permissions` | Any |  |
+| [`update_member_permissions(ws_id, body)`](reference/client.md#pyfortiaigate.FortiAIGate.update_member_permissions) | `PATCH /api/v1/workspaces/{id}/member-permissions` | Any |  |
+| [`invitable_users(ws_id)`](reference/client.md#pyfortiaigate.FortiAIGate.invitable_users) | `GET /api/v1/workspaces/{id}/invitable-users` | Any |  |
+| [`project(ws_id, project_id)`](reference/client.md#pyfortiaigate.FortiAIGate.project) | `GET /api/v1/workspaces/{id}/projects/{id}` | Any |  |
+| [`create_project(ws_id, body)`](reference/client.md#pyfortiaigate.FortiAIGate.create_project) | `POST /api/v1/workspaces/{id}/projects` | Any |  |
+| [`update_project(ws_id, project_id, body)`](reference/client.md#pyfortiaigate.FortiAIGate.update_project) | `PUT /api/v1/workspaces/{id}/projects/{id}` | Any |  |
+| [`org_projects()`](reference/client.md#pyfortiaigate.FortiAIGate.org_projects) | `GET /api/v1/admin/projects` | Any |  |
+| [`org_project(project_id)`](reference/client.md#pyfortiaigate.FortiAIGate.org_project) | `GET /api/v1/admin/projects/{id}` | Any |  |
+| [`create_org_project(body)`](reference/client.md#pyfortiaigate.FortiAIGate.create_org_project) | `POST /api/v1/admin/projects` | Any |  |
+| [`update_org_project(project_id, body)`](reference/client.md#pyfortiaigate.FortiAIGate.update_org_project) | `PUT /api/v1/admin/projects/{id}` | Any |  |
+| [`delete_org_project(project_id)`](reference/client.md#pyfortiaigate.FortiAIGate.delete_org_project) | `DELETE /api/v1/admin/projects/{id}` | Any |  |
+| [`project_llm_policies()`](reference/client.md#pyfortiaigate.FortiAIGate.project_llm_policies) | `GET /api/v1/admin/projects/llm-policies` | Any |  |
+
+## AI providers, models and routing: all operations
+
+| Method | HTTP | Returns | Notes |
+|---|---|---|---|
+| [`ai_provider(provider_id)`](reference/client.md#pyfortiaigate.FortiAIGate.ai_provider) | `GET /api/v1/admin/ai-providers/{id}` | Any |  |
+| [`create_ai_provider(body)`](reference/client.md#pyfortiaigate.FortiAIGate.create_ai_provider) | `POST /api/v1/admin/ai-providers` | Any |  |
+| [`update_ai_provider(provider_id, body)`](reference/client.md#pyfortiaigate.FortiAIGate.update_ai_provider) | `PUT /api/v1/admin/ai-providers/{id}` | Any |  |
+| [`delete_ai_provider(provider_id)`](reference/client.md#pyfortiaigate.FortiAIGate.delete_ai_provider) | `DELETE /api/v1/admin/ai-providers/{id}` | Any |  |
+| [`test_ai_provider(body)`](reference/client.md#pyfortiaigate.FortiAIGate.test_ai_provider) | `POST /api/v1/admin/ai-providers/connectivity-tests` | Any |  |
+| [`ai_provider_key_impact(provider_id, key_id)`](reference/client.md#pyfortiaigate.FortiAIGate.ai_provider_key_impact) | `GET /api/v1/admin/ai-providers/{id}/keys/{id}/impact` | Any |  |
+| [`model_health_history(provider_id, model_uuid)`](reference/client.md#pyfortiaigate.FortiAIGate.model_health_history) | `GET /api/v1/admin/ai-providers/{id}/models/{id}/health-history` | Any |  |
+| [`check_model_health(body)`](reference/client.md#pyfortiaigate.FortiAIGate.check_model_health) | `POST /api/v1/admin/models/health-checks` | Any |  |
+| [`provider_catalog()`](reference/client.md#pyfortiaigate.FortiAIGate.provider_catalog) | `GET /api/v1/admin/provider-catalog` | Any |  |
+| [`fetch_provider_models(platform, body)`](reference/client.md#pyfortiaigate.FortiAIGate.fetch_provider_models) | `POST /api/v1/admin/provider-catalog/{id}/fetch-models` | Any |  |
+| [`create_model_group(body)`](reference/client.md#pyfortiaigate.FortiAIGate.create_model_group) | `POST /api/v1/model-groups` | Any |  |
+| [`update_model_group(group_id, body)`](reference/client.md#pyfortiaigate.FortiAIGate.update_model_group) | `PUT /api/v1/model-groups/{id}` | Any |  |
+| [`delete_model_groups(body)`](reference/client.md#pyfortiaigate.FortiAIGate.delete_model_groups) | `DELETE /api/v1/model-groups` | Any |  |
+| [`model_group_impact(group_id)`](reference/client.md#pyfortiaigate.FortiAIGate.model_group_impact) | `GET /api/v1/model-groups/{id}/impact` | Any |  |
+| [`preview_model_group_impact(group_id, body)`](reference/client.md#pyfortiaigate.FortiAIGate.preview_model_group_impact) | `POST /api/v1/model-groups/{id}/impact/preview` | Any |  |
+| [`model_fallbacks()`](reference/client.md#pyfortiaigate.FortiAIGate.model_fallbacks) | `GET /api/v1/model-fallbacks` | Any |  |
+| [`create_model_fallback(body)`](reference/client.md#pyfortiaigate.FortiAIGate.create_model_fallback) | `POST /api/v1/model-fallbacks` | Any |  |
+| [`update_model_fallback(rule_id, body)`](reference/client.md#pyfortiaigate.FortiAIGate.update_model_fallback) | `PUT /api/v1/model-fallbacks/{id}` | Any |  |
+| [`delete_model_fallbacks(body)`](reference/client.md#pyfortiaigate.FortiAIGate.delete_model_fallbacks) | `DELETE /api/v1/model-fallbacks` | Any |  |
+| [`global_margin()`](reference/client.md#pyfortiaigate.FortiAIGate.global_margin) | `GET /api/v1/admin/pricing/global-margin` | Any |  |
+| [`set_global_margin(body)`](reference/client.md#pyfortiaigate.FortiAIGate.set_global_margin) | `PUT /api/v1/admin/pricing/global-margin` | Any |  |
+| [`delete_global_margin(body)`](reference/client.md#pyfortiaigate.FortiAIGate.delete_global_margin) | `DELETE /api/v1/admin/pricing/global-margin` | Any |  |
+| [`provider_discounts()`](reference/client.md#pyfortiaigate.FortiAIGate.provider_discounts) | `GET /api/v1/admin/pricing/provider-discounts` | Any |  |
+| [`set_provider_discount(provider_id, body)`](reference/client.md#pyfortiaigate.FortiAIGate.set_provider_discount) | `PUT /api/v1/admin/pricing/provider-discounts/{id}` | Any |  |
+| [`delete_provider_discount(provider_id)`](reference/client.md#pyfortiaigate.FortiAIGate.delete_provider_discount) | `DELETE /api/v1/admin/pricing/provider-discounts/{id}` | Any |  |
+| [`provider_margins()`](reference/client.md#pyfortiaigate.FortiAIGate.provider_margins) | `GET /api/v1/admin/pricing/provider-margins` | Any |  |
+| [`set_provider_margin(provider_id, body)`](reference/client.md#pyfortiaigate.FortiAIGate.set_provider_margin) | `PUT /api/v1/admin/pricing/provider-margins/{id}` | Any |  |
+| [`delete_provider_margin(provider_id)`](reference/client.md#pyfortiaigate.FortiAIGate.delete_provider_margin) | `DELETE /api/v1/admin/pricing/provider-margins/{id}` | Any |  |
+| [`pricing_source()`](reference/client.md#pyfortiaigate.FortiAIGate.pricing_source) | `GET /api/v1/admin/pricing/source` | Any |  |
+| [`reload_pricing(body)`](reference/client.md#pyfortiaigate.FortiAIGate.reload_pricing) | `POST /api/v1/admin/pricing/reload` | Any |  |
+| [`passthrough_routes()`](reference/client.md#pyfortiaigate.FortiAIGate.passthrough_routes) | `GET /api/v1/admin/passthrough-routes` | Any |  |
+| [`create_passthrough_route(body)`](reference/client.md#pyfortiaigate.FortiAIGate.create_passthrough_route) | `POST /api/v1/admin/passthrough-routes` | Any |  |
+| [`update_passthrough_route(route_id, body)`](reference/client.md#pyfortiaigate.FortiAIGate.update_passthrough_route) | `PUT /api/v1/admin/passthrough-routes/{id}` | Any |  |
+| [`delete_passthrough_route(route_id)`](reference/client.md#pyfortiaigate.FortiAIGate.delete_passthrough_route) | `DELETE /api/v1/admin/passthrough-routes/{id}` | Any |  |
+
+## Detectors, guardrails and policies: all operations
+
+| Method | HTTP | Returns | Notes |
+|---|---|---|---|
+| [`get_detector(detector_uuid, ws_id=)`](reference/client.md#pyfortiaigate.FortiAIGate.get_detector) | `GET /api/v1/admin/detectors/{id}` | Any | Workspace path with `ws_id`. |
+| [`detector_versions(detector_uuid, ws_id=)`](reference/client.md#pyfortiaigate.FortiAIGate.detector_versions) | `GET /api/v1/admin/detectors/{id}/versions` | Any | Workspace path with `ws_id`. |
+| [`update_detector_version(detector_uuid, version, body, ws_id=)`](reference/client.md#pyfortiaigate.FortiAIGate.update_detector_version) | `PATCH /api/v1/admin/detectors/{id}/versions/{id}` | Any | Workspace path with `ws_id`. |
+| [`restore_detector_version(detector_uuid, version, body, ws_id=)`](reference/client.md#pyfortiaigate.FortiAIGate.restore_detector_version) | `POST /api/v1/admin/detectors/{id}/versions/{id}/restore` | Any | Workspace path with `ws_id`. |
+| [`builtin_detector_versions(detector_id, ws_id=)`](reference/client.md#pyfortiaigate.FortiAIGate.builtin_detector_versions) | `GET /api/v1/admin/built-in-detectors/{id}/versions` | Any | Workspace path with `ws_id`. |
+| [`detector_impact(ws_id, detector_uuid)`](reference/client.md#pyfortiaigate.FortiAIGate.detector_impact) | `GET /api/v1/workspaces/{id}/detectors/{id}/impact` | Any |  |
+| [`guardrail_impact(ws_id, guardrail_id)`](reference/client.md#pyfortiaigate.FortiAIGate.guardrail_impact) | `GET /api/v1/workspaces/{id}/guardrails/{id}/impact` | Any |  |
+| [`policy_impact(ws_id, policy_id)`](reference/client.md#pyfortiaigate.FortiAIGate.policy_impact) | `GET /api/v1/workspaces/{id}/policies/{id}/impact` | Any |  |
+| [`policy_resource_catalog()`](reference/client.md#pyfortiaigate.FortiAIGate.policy_resource_catalog) | `GET /api/v1/admin/policies/resource-catalog` | Any |  |
+
+## Virtual keys: all operations
+
+| Method | HTTP | Returns | Notes |
+|---|---|---|---|
+| [`virtual_key_secret(key_id, ws_id=)`](reference/client.md#pyfortiaigate.FortiAIGate.virtual_key_secret) | `GET /api/v1/admin/virtual-keys/{id}/secret` | Any | Workspace path with `ws_id`. |
+| [`delete_virtual_keys(body, ws_id=)`](reference/client.md#pyfortiaigate.FortiAIGate.delete_virtual_keys) | `DELETE /api/v1/admin/virtual-keys` | Any | Workspace path with `ws_id`. |
+| [`key_llm_policies(ws_id=)`](reference/client.md#pyfortiaigate.FortiAIGate.key_llm_policies) | `GET /api/v1/admin/virtual-keys/llm-policies` | Any | Workspace path with `ws_id`. |
+| [`key_mcp_policies(ws_id=)`](reference/client.md#pyfortiaigate.FortiAIGate.key_mcp_policies) | `GET /api/v1/admin/virtual-keys/mcp-policies` | Any | Workspace path with `ws_id`. |
+| [`key_owner_options(ws_id=)`](reference/client.md#pyfortiaigate.FortiAIGate.key_owner_options) | `GET /api/v1/admin/virtual-keys/owner-options` | Any | Workspace path with `ws_id`. |
+| [`key_owner_resources(user_id, ws_id=)`](reference/client.md#pyfortiaigate.FortiAIGate.key_owner_resources) | `GET /api/v1/admin/virtual-keys/owners/{id}/resources` | Any | Workspace path with `ws_id`. |
+| [`key_resource_catalog(ws_id=)`](reference/client.md#pyfortiaigate.FortiAIGate.key_resource_catalog) | `GET /api/v1/admin/virtual-keys/resource-catalog` | Any | Workspace path with `ws_id`. |
+| [`my_virtual_keys()`](reference/client.md#pyfortiaigate.FortiAIGate.my_virtual_keys) | `GET /api/v1/me/virtual-keys` | Any |  |
+| [`my_virtual_key(key_id)`](reference/client.md#pyfortiaigate.FortiAIGate.my_virtual_key) | `GET /api/v1/me/virtual-keys/{id}` | Any |  |
+| [`my_virtual_key_secret(key_id)`](reference/client.md#pyfortiaigate.FortiAIGate.my_virtual_key_secret) | `GET /api/v1/me/virtual-keys/{id}/secret` | Any |  |
+| [`create_my_virtual_key(body)`](reference/client.md#pyfortiaigate.FortiAIGate.create_my_virtual_key) | `POST /api/v1/me/virtual-keys` | Any |  |
+| [`update_my_virtual_key(key_id, body)`](reference/client.md#pyfortiaigate.FortiAIGate.update_my_virtual_key) | `PUT /api/v1/me/virtual-keys/{id}` | Any |  |
+| [`rotate_my_virtual_key(key_id, body)`](reference/client.md#pyfortiaigate.FortiAIGate.rotate_my_virtual_key) | `POST /api/v1/me/virtual-keys/{id}/rotate` | Any |  |
+| [`revoke_my_virtual_key(key_id, body)`](reference/client.md#pyfortiaigate.FortiAIGate.revoke_my_virtual_key) | `POST /api/v1/me/virtual-keys/{id}/revoke` | Any |  |
+| [`delete_my_virtual_key(key_id)`](reference/client.md#pyfortiaigate.FortiAIGate.delete_my_virtual_key) | `DELETE /api/v1/me/virtual-keys/{id}` | Any |  |
+| [`delete_my_virtual_keys(body)`](reference/client.md#pyfortiaigate.FortiAIGate.delete_my_virtual_keys) | `DELETE /api/v1/me/virtual-keys` | Any |  |
+| [`my_key_llm_policies()`](reference/client.md#pyfortiaigate.FortiAIGate.my_key_llm_policies) | `GET /api/v1/me/virtual-keys/llm-policies` | Any |  |
+| [`my_key_mcp_policies()`](reference/client.md#pyfortiaigate.FortiAIGate.my_key_mcp_policies) | `GET /api/v1/me/virtual-keys/mcp-policies` | Any |  |
+
+## MCP servers and endpoints: all operations
+
+| Method | HTTP | Returns | Notes |
+|---|---|---|---|
+| [`mcp_servers(ws_id=)`](reference/client.md#pyfortiaigate.FortiAIGate.mcp_servers) | `GET /api/v1/admin/mcp-servers` | Any | Workspace path with `ws_id`. |
+| [`mcp_server(server_id, ws_id=)`](reference/client.md#pyfortiaigate.FortiAIGate.mcp_server) | `GET /api/v1/admin/mcp-servers/{id}` | Any | Workspace path with `ws_id`. |
+| [`mcp_server_options(ws_id=)`](reference/client.md#pyfortiaigate.FortiAIGate.mcp_server_options) | `GET /api/v1/admin/mcp-servers/options` | Any | Workspace path with `ws_id`. |
+| [`create_mcp_server(body)`](reference/client.md#pyfortiaigate.FortiAIGate.create_mcp_server) | `POST /api/v1/admin/mcp-servers` | Any |  |
+| [`update_mcp_server(server_id, body)`](reference/client.md#pyfortiaigate.FortiAIGate.update_mcp_server) | `PUT /api/v1/admin/mcp-servers/{id}` | Any |  |
+| [`delete_mcp_server(server_id)`](reference/client.md#pyfortiaigate.FortiAIGate.delete_mcp_server) | `DELETE /api/v1/admin/mcp-servers/{id}` | Any |  |
+| [`connect_mcp_server(server_id, body)`](reference/client.md#pyfortiaigate.FortiAIGate.connect_mcp_server) | `POST /api/v1/admin/mcp-servers/{id}/connect` | Any |  |
+| [`disconnect_mcp_server(server_id, body)`](reference/client.md#pyfortiaigate.FortiAIGate.disconnect_mcp_server) | `POST /api/v1/admin/mcp-servers/{id}/disconnect` | Any |  |
+| [`discover_mcp_server(server_id, body)`](reference/client.md#pyfortiaigate.FortiAIGate.discover_mcp_server) | `POST /api/v1/admin/mcp-servers/{id}/discover` | Any |  |
+| [`set_mcp_tool_permissions(server_id, body)`](reference/client.md#pyfortiaigate.FortiAIGate.set_mcp_tool_permissions) | `PATCH /api/v1/admin/mcp-servers/{id}/tool-permissions` | Any |  |
+| [`set_mcp_resource_permissions(server_id, body)`](reference/client.md#pyfortiaigate.FortiAIGate.set_mcp_resource_permissions) | `PATCH /api/v1/admin/mcp-servers/{id}/resource-permissions` | Any |  |
+| [`mcp_management_catalog(server_id)`](reference/client.md#pyfortiaigate.FortiAIGate.mcp_management_catalog) | `GET /api/v1/admin/mcp-servers/{id}/management-catalog` | Any |  |
+| [`update_mcp_management_catalog(server_id, body)`](reference/client.md#pyfortiaigate.FortiAIGate.update_mcp_management_catalog) | `PUT /api/v1/admin/mcp-servers/{id}/management-catalog` | Any |  |
+| [`mcp_scans(server_id)`](reference/client.md#pyfortiaigate.FortiAIGate.mcp_scans) | `GET /api/v1/admin/mcp-servers/{id}/scans` | Any |  |
+| [`start_mcp_scan(server_id, body)`](reference/client.md#pyfortiaigate.FortiAIGate.start_mcp_scan) | `POST /api/v1/admin/mcp-servers/{id}/scans` | Any |  |
+| [`mcp_scan(scan_id)`](reference/client.md#pyfortiaigate.FortiAIGate.mcp_scan) | `GET /api/v1/admin/mcp-scans/{id}` | Any |  |
+| [`mcp_server_settings()`](reference/client.md#pyfortiaigate.FortiAIGate.mcp_server_settings) | `GET /api/v1/admin/mcp-server-settings` | Any |  |
+| [`update_mcp_server_settings(body)`](reference/client.md#pyfortiaigate.FortiAIGate.update_mcp_server_settings) | `PUT /api/v1/admin/mcp-server-settings` | Any |  |
+| [`entra_obo_settings()`](reference/client.md#pyfortiaigate.FortiAIGate.entra_obo_settings) | `GET /api/v1/admin/mcp-servers/entra-obo-settings` | Any |  |
+| [`update_entra_obo_settings(body)`](reference/client.md#pyfortiaigate.FortiAIGate.update_entra_obo_settings) | `PUT /api/v1/admin/mcp-servers/entra-obo-settings` | Any |  |
+| [`my_mcp_servers()`](reference/client.md#pyfortiaigate.FortiAIGate.my_mcp_servers) | `GET /api/v1/me/mcp-servers` | Any |  |
+| [`my_mcp_server(server_id)`](reference/client.md#pyfortiaigate.FortiAIGate.my_mcp_server) | `GET /api/v1/me/mcp-servers/{id}` | Any |  |
+| [`my_mcp_server_options()`](reference/client.md#pyfortiaigate.FortiAIGate.my_mcp_server_options) | `GET /api/v1/me/mcp-servers/options` | Any |  |
+| [`connect_my_mcp_server(server_id, body)`](reference/client.md#pyfortiaigate.FortiAIGate.connect_my_mcp_server) | `POST /api/v1/me/mcp-servers/{id}/connect` | Any |  |
+| [`disconnect_my_mcp_server(server_id, body)`](reference/client.md#pyfortiaigate.FortiAIGate.disconnect_my_mcp_server) | `POST /api/v1/me/mcp-servers/{id}/disconnect` | Any |  |
+| [`mcp_endpoints(ws_id=)`](reference/client.md#pyfortiaigate.FortiAIGate.mcp_endpoints) | `GET /api/v1/admin/mcp-endpoints` | Any | Workspace path with `ws_id`. |
+| [`mcp_endpoint(endpoint_id, ws_id=)`](reference/client.md#pyfortiaigate.FortiAIGate.mcp_endpoint) | `GET /api/v1/admin/mcp-endpoints/{id}` | Any | Workspace path with `ws_id`. |
+| [`create_mcp_endpoint(body)`](reference/client.md#pyfortiaigate.FortiAIGate.create_mcp_endpoint) | `POST /api/v1/admin/mcp-endpoints` | Any |  |
+| [`update_mcp_endpoint(endpoint_id, body)`](reference/client.md#pyfortiaigate.FortiAIGate.update_mcp_endpoint) | `PUT /api/v1/admin/mcp-endpoints/{id}` | Any |  |
+| [`delete_mcp_endpoint(endpoint_id)`](reference/client.md#pyfortiaigate.FortiAIGate.delete_mcp_endpoint) | `DELETE /api/v1/admin/mcp-endpoints/{id}` | Any |  |
+| [`set_mcp_endpoint_servers(endpoint_id, body)`](reference/client.md#pyfortiaigate.FortiAIGate.set_mcp_endpoint_servers) | `PUT /api/v1/admin/mcp-endpoints/{id}/mcp-servers` | Any |  |
+| [`create_mcp_oauth_client(endpoint_id, body)`](reference/client.md#pyfortiaigate.FortiAIGate.create_mcp_oauth_client) | `POST /api/v1/admin/mcp-endpoints/{id}/oauth-clients` | Any |  |
+| [`delete_mcp_oauth_client(endpoint_id, client_record_id)`](reference/client.md#pyfortiaigate.FortiAIGate.delete_mcp_oauth_client) | `DELETE /api/v1/admin/mcp-endpoints/{id}/oauth-clients/{id}` | Any |  |
+| [`mcp_oauth_client(client_id)`](reference/client.md#pyfortiaigate.FortiAIGate.mcp_oauth_client) | `GET /api/v1/admin/mcp-endpoints/oauth-clients/{id}` | Any |  |
+| [`mcp_endpoint_server_options()`](reference/client.md#pyfortiaigate.FortiAIGate.mcp_endpoint_server_options) | `GET /api/v1/admin/mcp-endpoints/mcp-servers` | Any |  |
+| [`mcp_endpoint_workspace_options()`](reference/client.md#pyfortiaigate.FortiAIGate.mcp_endpoint_workspace_options) | `GET /api/v1/admin/mcp-endpoints/workspaces` | Any |  |
+| [`my_mcp_endpoints()`](reference/client.md#pyfortiaigate.FortiAIGate.my_mcp_endpoints) | `GET /api/v1/me/mcp-endpoints` | Any |  |
+| [`my_mcp_endpoint(endpoint_id)`](reference/client.md#pyfortiaigate.FortiAIGate.my_mcp_endpoint) | `GET /api/v1/me/mcp-endpoints/{id}` | Any |  |
+| [`my_mcp_oauth_client(client_id)`](reference/client.md#pyfortiaigate.FortiAIGate.my_mcp_oauth_client) | `GET /api/v1/me/mcp-endpoints/oauth-clients/{id}` | Any |  |
+
+## Agents and action (agent) policies: all operations
+
+| Method | HTTP | Returns | Notes |
+|---|---|---|---|
+| [`agents(ws_id=)`](reference/client.md#pyfortiaigate.FortiAIGate.agents) | `GET /api/v1/admin/agents` | Any | Workspace path with `ws_id`. |
+| [`agent(agent_id, ws_id=)`](reference/client.md#pyfortiaigate.FortiAIGate.agent) | `GET /api/v1/admin/agents/{id}` | Any | Workspace path with `ws_id`. |
+| [`create_agent(body, ws_id=)`](reference/client.md#pyfortiaigate.FortiAIGate.create_agent) | `POST /api/v1/admin/agents` | Any | Workspace path with `ws_id`. |
+| [`update_agent(agent_id, body, ws_id=)`](reference/client.md#pyfortiaigate.FortiAIGate.update_agent) | `PUT /api/v1/admin/agents/{id}` | Any | Workspace path with `ws_id`. |
+| [`delete_agent(agent_id, ws_id=)`](reference/client.md#pyfortiaigate.FortiAIGate.delete_agent) | `DELETE /api/v1/admin/agents/{id}` | Any | Workspace path with `ws_id`. |
+| [`agent_policy_options(ws_id=)`](reference/client.md#pyfortiaigate.FortiAIGate.agent_policy_options) | `GET /api/v1/admin/agents/agent-policies` | Any | Workspace path with `ws_id`. |
+| [`agent_llm_policy_options(ws_id=)`](reference/client.md#pyfortiaigate.FortiAIGate.agent_llm_policy_options) | `GET /api/v1/admin/agents/llm-policies` | Any | Workspace path with `ws_id`. |
+| [`agent_endpoint_options(ws_id=)`](reference/client.md#pyfortiaigate.FortiAIGate.agent_endpoint_options) | `GET /api/v1/admin/agents/mcp-endpoints` | Any | Workspace path with `ws_id`. |
+| [`agent_server_options(ws_id=)`](reference/client.md#pyfortiaigate.FortiAIGate.agent_server_options) | `GET /api/v1/admin/agents/mcp-servers` | Any | Workspace path with `ws_id`. |
+| [`agent_model_options(ws_id=)`](reference/client.md#pyfortiaigate.FortiAIGate.agent_model_options) | `GET /api/v1/admin/agents/models` | Any | Workspace path with `ws_id`. |
+| [`agent_workspace_options(ws_id=)`](reference/client.md#pyfortiaigate.FortiAIGate.agent_workspace_options) | `GET /api/v1/admin/agents/workspaces` | Any | Workspace path with `ws_id`. |
+| [`agent_user_options(user_id)`](reference/client.md#pyfortiaigate.FortiAIGate.agent_user_options) | `GET /api/v1/admin/agents/users/{id}` | Any |  |
+| [`my_agents()`](reference/client.md#pyfortiaigate.FortiAIGate.my_agents) | `GET /api/v1/me/agents` | Any |  |
+| [`my_agent(agent_id)`](reference/client.md#pyfortiaigate.FortiAIGate.my_agent) | `GET /api/v1/me/agents/{id}` | Any |  |
+| [`create_my_agent(body)`](reference/client.md#pyfortiaigate.FortiAIGate.create_my_agent) | `POST /api/v1/me/agents` | Any |  |
+| [`update_my_agent(agent_id, body)`](reference/client.md#pyfortiaigate.FortiAIGate.update_my_agent) | `PUT /api/v1/me/agents/{id}` | Any |  |
+| [`delete_my_agent(agent_id)`](reference/client.md#pyfortiaigate.FortiAIGate.delete_my_agent) | `DELETE /api/v1/me/agents/{id}` | Any |  |
+| [`my_agent_policy_options()`](reference/client.md#pyfortiaigate.FortiAIGate.my_agent_policy_options) | `GET /api/v1/me/agents/agent-policies` | Any |  |
+| [`my_agent_llm_policy_options()`](reference/client.md#pyfortiaigate.FortiAIGate.my_agent_llm_policy_options) | `GET /api/v1/me/agents/llm-policies` | Any |  |
+| [`my_agent_endpoint_options()`](reference/client.md#pyfortiaigate.FortiAIGate.my_agent_endpoint_options) | `GET /api/v1/me/agents/mcp-endpoints` | Any |  |
+| [`my_agent_server_options()`](reference/client.md#pyfortiaigate.FortiAIGate.my_agent_server_options) | `GET /api/v1/me/agents/mcp-servers` | Any |  |
+| [`my_agent_model_options()`](reference/client.md#pyfortiaigate.FortiAIGate.my_agent_model_options) | `GET /api/v1/me/agents/models` | Any |  |
+| [`my_agent_workspace_options()`](reference/client.md#pyfortiaigate.FortiAIGate.my_agent_workspace_options) | `GET /api/v1/me/agents/workspaces` | Any |  |
+| [`agent_policies(ws_id=)`](reference/client.md#pyfortiaigate.FortiAIGate.agent_policies) | `GET /api/v1/admin/agent-policies` | Any | Workspace path with `ws_id`. |
+| [`agent_policy(policy_id, ws_id=)`](reference/client.md#pyfortiaigate.FortiAIGate.agent_policy) | `GET /api/v1/admin/agent-policies/{id}` | Any | Workspace path with `ws_id`. |
+| [`create_agent_policy(body, ws_id=)`](reference/client.md#pyfortiaigate.FortiAIGate.create_agent_policy) | `POST /api/v1/admin/agent-policies` | Any | Workspace path with `ws_id`. |
+| [`update_agent_policy(policy_id, body, ws_id=)`](reference/client.md#pyfortiaigate.FortiAIGate.update_agent_policy) | `PUT /api/v1/admin/agent-policies/{id}` | Any | Workspace path with `ws_id`. |
+| [`delete_agent_policy(policy_id, ws_id=)`](reference/client.md#pyfortiaigate.FortiAIGate.delete_agent_policy) | `DELETE /api/v1/admin/agent-policies/{id}` | Any | Workspace path with `ws_id`. |
+| [`action_policy_guardrail_options(ws_id=)`](reference/client.md#pyfortiaigate.FortiAIGate.action_policy_guardrail_options) | `GET /api/v1/admin/agent-policies/guardrails` | Any | Workspace path with `ws_id`. |
+| [`action_policy_endpoint_options(ws_id=)`](reference/client.md#pyfortiaigate.FortiAIGate.action_policy_endpoint_options) | `GET /api/v1/admin/agent-policies/mcp-endpoints` | Any | Workspace path with `ws_id`. |
+| [`action_policy_workspace_options(ws_id=)`](reference/client.md#pyfortiaigate.FortiAIGate.action_policy_workspace_options) | `GET /api/v1/admin/agent-policies/workspaces` | Any | Workspace path with `ws_id`. |
+| [`trajectories(ws_id=)`](reference/client.md#pyfortiaigate.FortiAIGate.trajectories) | `GET /api/v1/admin/trajectories` | Any | Workspace path with `ws_id`. |
+| [`trajectory(identity, ws_id=)`](reference/client.md#pyfortiaigate.FortiAIGate.trajectory) | `GET /api/v1/admin/trajectories/{id}` | Any | Workspace path with `ws_id`. |
+| [`trajectory_activity(ws_id=)`](reference/client.md#pyfortiaigate.FortiAIGate.trajectory_activity) | `GET /api/v1/admin/trajectories/activity/snapshot` | Any | Workspace path with `ws_id`. |
+| [`trajectory_approvals(identity, ws_id=)`](reference/client.md#pyfortiaigate.FortiAIGate.trajectory_approvals) | `GET /api/v1/admin/trajectories/{id}/approvals` | Any | Workspace path with `ws_id`. |
+| [`decide_trajectory_approvals(identity, body, ws_id=)`](reference/client.md#pyfortiaigate.FortiAIGate.decide_trajectory_approvals) | `POST /api/v1/admin/trajectories/{id}/approvals/decisions` | Any | Workspace path with `ws_id`. |
+| [`trajectory_sessions(identity, ws_id=)`](reference/client.md#pyfortiaigate.FortiAIGate.trajectory_sessions) | `GET /api/v1/admin/trajectories/{id}/sessions` | Any | Workspace path with `ws_id`. |
+| [`trajectory_session(identity, session, ws_id=)`](reference/client.md#pyfortiaigate.FortiAIGate.trajectory_session) | `GET /api/v1/admin/trajectories/{id}/sessions/{id}` | Any | Workspace path with `ws_id`. |
+| [`aispm_posture()`](reference/client.md#pyfortiaigate.FortiAIGate.aispm_posture) | `GET /api/v1/admin/aispm/posture` | Any |  |
+| [`aispm_blocks()`](reference/client.md#pyfortiaigate.FortiAIGate.aispm_blocks) | `GET /api/v1/admin/aispm/blocks` | Any |  |
+| [`aispm_recent_traffic()`](reference/client.md#pyfortiaigate.FortiAIGate.aispm_recent_traffic) | `GET /api/v1/admin/aispm/recent-traffic` | Any |  |
+
+## Logs, reporting and log forwarding: all operations
+
+| Method | HTTP | Returns | Notes |
+|---|---|---|---|
+| [`mcp_logs(ws_id=)`](reference/client.md#pyfortiaigate.FortiAIGate.mcp_logs) | `GET /api/v1/admin/mcp-logs` | Any | Workspace path with `ws_id`. |
+| [`mcp_log(uuid, ws_id=)`](reference/client.md#pyfortiaigate.FortiAIGate.mcp_log) | `GET /api/v1/admin/mcp-logs/{id}` | Any | Workspace path with `ws_id`. |
+| [`mcp_log_filter_options(ws_id=)`](reference/client.md#pyfortiaigate.FortiAIGate.mcp_log_filter_options) | `GET /api/v1/admin/mcp-logs/filter-options` | Any | Workspace path with `ws_id`. |
+| [`mcp_events()`](reference/client.md#pyfortiaigate.FortiAIGate.mcp_events) | `GET /api/v1/admin/mcp-observability/events` | Any |  |
+| [`mcp_event_filter_options()`](reference/client.md#pyfortiaigate.FortiAIGate.mcp_event_filter_options) | `GET /api/v1/admin/mcp-observability/filter-options` | Any |  |
+| [`mcp_summary()`](reference/client.md#pyfortiaigate.FortiAIGate.mcp_summary) | `GET /api/v1/admin/mcp-observability/summary` | Any |  |
+| [`fabric_logs()`](reference/client.md#pyfortiaigate.FortiAIGate.fabric_logs) | `GET /api/v1/admin/fabric-logs` | Any |  |
+| [`fabric_log(uuid)`](reference/client.md#pyfortiaigate.FortiAIGate.fabric_log) | `GET /api/v1/admin/fabric-logs/{id}` | Any |  |
+| [`fabric_log_filter_options()`](reference/client.md#pyfortiaigate.FortiAIGate.fabric_log_filter_options) | `GET /api/v1/admin/fabric-logs/filter-options` | Any |  |
+| [`fabric_analytics()`](reference/client.md#pyfortiaigate.FortiAIGate.fabric_analytics) | `GET /api/v1/admin/fabric-analytics` | Any |  |
+| [`guardrail_scans()`](reference/client.md#pyfortiaigate.FortiAIGate.guardrail_scans) | `GET /api/v1/admin/usage/guardrail-scans` | Any |  |
+| [`log_destinations()`](reference/client.md#pyfortiaigate.FortiAIGate.log_destinations) | `GET /api/v1/admin/logging/destinations` | Any |  |
+| [`create_log_destination(body)`](reference/client.md#pyfortiaigate.FortiAIGate.create_log_destination) | `POST /api/v1/admin/logging/destinations` | Any |  |
+| [`update_log_destination(destination_id, body)`](reference/client.md#pyfortiaigate.FortiAIGate.update_log_destination) | `PUT /api/v1/admin/logging/destinations/{id}` | Any |  |
+| [`delete_log_destinations(body)`](reference/client.md#pyfortiaigate.FortiAIGate.delete_log_destinations) | `POST /api/v1/admin/logging/destinations/bulk-delete` | Any |  |
+
+## FortiGate connectors, ICAP and devices: all operations
+
+| Method | HTTP | Returns | Notes |
+|---|---|---|---|
+| [`icap_settings()`](reference/client.md#pyfortiaigate.FortiAIGate.icap_settings) | `GET /api/v1/admin/icap/settings` | Any |  |
+| [`update_icap_settings(body)`](reference/client.md#pyfortiaigate.FortiAIGate.update_icap_settings) | `PUT /api/v1/admin/icap/settings` | Any |  |
+| [`icap_fortigates()`](reference/client.md#pyfortiaigate.FortiAIGate.icap_fortigates) | `GET /api/v1/admin/icap/fortigates` | Any |  |
+| [`connector_devices()`](reference/client.md#pyfortiaigate.FortiAIGate.connector_devices) | `GET /api/v1/admin/connectors/devices` | Any |  |
+| [`update_connector_device(device_id, body)`](reference/client.md#pyfortiaigate.FortiAIGate.update_connector_device) | `PATCH /api/v1/admin/connectors/devices/{id}` | Any |  |
+| [`connector_plugins()`](reference/client.md#pyfortiaigate.FortiAIGate.connector_plugins) | `GET /api/v1/admin/connectors/plugins` | Any |  |
+| [`update_connector_plugin(plugin_id, body)`](reference/client.md#pyfortiaigate.FortiAIGate.update_connector_plugin) | `PATCH /api/v1/admin/connectors/plugins/{id}` | Any |  |
+| [`generate_connector_plugin(plugin_id, body)`](reference/client.md#pyfortiaigate.FortiAIGate.generate_connector_plugin) | `POST /api/v1/admin/connectors/plugins/{id}/generate` | Any |  |
+| [`connector_auth_sessions()`](reference/client.md#pyfortiaigate.FortiAIGate.connector_auth_sessions) | `GET /api/v1/admin/connectors/plugins/auth-sessions` | Any |  |
+| [`connector_applications()`](reference/client.md#pyfortiaigate.FortiAIGate.connector_applications) | `GET /api/v1/admin/connectors/applications` | Any |  |
+| [`create_connector_application(body)`](reference/client.md#pyfortiaigate.FortiAIGate.create_connector_application) | `POST /api/v1/admin/connectors/applications` | Any |  |
+| [`update_connector_application(application_id, body)`](reference/client.md#pyfortiaigate.FortiAIGate.update_connector_application) | `PATCH /api/v1/admin/connectors/applications/{id}` | Any |  |
+| [`delete_connector_applications(body)`](reference/client.md#pyfortiaigate.FortiAIGate.delete_connector_applications) | `POST /api/v1/admin/connectors/applications/bulk-delete` | Any |  |
+| [`device(device_id)`](reference/client.md#pyfortiaigate.FortiAIGate.device) | `GET /api/v1/admin/devices/{id}` | Any |  |
+| [`update_device(device_id, body)`](reference/client.md#pyfortiaigate.FortiAIGate.update_device) | `PATCH /api/v1/admin/devices/{id}` | Any |  |
+| [`device_policy()`](reference/client.md#pyfortiaigate.FortiAIGate.device_policy) | `GET /api/v1/admin/devices/policy` | Any |  |
+| [`update_device_policy(body)`](reference/client.md#pyfortiaigate.FortiAIGate.update_device_policy) | `PUT /api/v1/admin/devices/policy` | Any |  |
+| [`device_deployment()`](reference/client.md#pyfortiaigate.FortiAIGate.device_deployment) | `GET /api/v1/admin/devices/deployment` | Any |  |
+| [`device_plugin()`](reference/client.md#pyfortiaigate.FortiAIGate.device_plugin) | `GET /api/v1/admin/devices/plugin` | Any |  |
+| [`update_device_plugin(body)`](reference/client.md#pyfortiaigate.FortiAIGate.update_device_plugin) | `PATCH /api/v1/admin/devices/plugin` | Any |  |
+| [`configure_device_plugin(body)`](reference/client.md#pyfortiaigate.FortiAIGate.configure_device_plugin) | `POST /api/v1/admin/devices/plugin/configure` | Any |  |
+| [`device_enrollment_code(body)`](reference/client.md#pyfortiaigate.FortiAIGate.device_enrollment_code) | `POST /api/v1/admin/devices/plugin/enrollment-code` | Any |  |
+| [`upload_device_build(body)`](reference/client.md#pyfortiaigate.FortiAIGate.upload_device_build) | `POST /api/v1/admin/devices/builds` | Any |  |
+| [`delete_device_build(platform)`](reference/client.md#pyfortiaigate.FortiAIGate.delete_device_build) | `DELETE /api/v1/admin/devices/builds/{id}` | Any |  |
+
+## Organization-wide reads: all operations
+
+| Method | HTTP | Returns | Notes |
+|---|---|---|---|
+| [`org_workspace(ws_id)`](reference/client.md#pyfortiaigate.FortiAIGate.org_workspace) | `GET /api/v1/admin/workspaces/{id}` | Any |  |
+| [`org_workspace_members(ws_id)`](reference/client.md#pyfortiaigate.FortiAIGate.org_workspace_members) | `GET /api/v1/admin/workspaces/{id}/members` | Any |  |
+
+## Workspace permission profiles: all operations
+
+| Method | HTTP | Returns | Notes |
+|---|---|---|---|
+| [`workspace_permission_profiles(ws_id)`](reference/client.md#pyfortiaigate.FortiAIGate.workspace_permission_profiles) | `GET /api/v1/workspaces/{id}/permission-profiles` | Any |  |
+| [`workspace_permission_profile(ws_id, profile_id)`](reference/client.md#pyfortiaigate.FortiAIGate.workspace_permission_profile) | `GET /api/v1/workspaces/{id}/permission-profiles/{id}` | Any |  |
+| [`create_workspace_permission_profile(ws_id, body)`](reference/client.md#pyfortiaigate.FortiAIGate.create_workspace_permission_profile) | `POST /api/v1/workspaces/{id}/permission-profiles` | Any |  |
+| [`update_workspace_permission_profile(ws_id, profile_id, body)`](reference/client.md#pyfortiaigate.FortiAIGate.update_workspace_permission_profile) | `PUT /api/v1/workspaces/{id}/permission-profiles/{id}` | Any |  |
+| [`delete_workspace_permission_profile(ws_id, profile_id)`](reference/client.md#pyfortiaigate.FortiAIGate.delete_workspace_permission_profile) | `DELETE /api/v1/workspaces/{id}/permission-profiles/{id}` | Any |  |
+| [`workspace_permission_profile_holders(ws_id, profile_id)`](reference/client.md#pyfortiaigate.FortiAIGate.workspace_permission_profile_holders) | `GET /api/v1/workspaces/{id}/permission-profiles/{id}/holders` | Any |  |

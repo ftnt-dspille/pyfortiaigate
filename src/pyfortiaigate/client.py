@@ -2229,18 +2229,14 @@ class FortiAIGate:
     def detector_by_name(self, ws_id: WsRef, name: str) -> Detector | None:
         return next((d for d in self.detectors(ws_id) if d.get("name") == name), None)
 
-    def create_detector(self, ws_id: WsRef, body: Mapping[str, Any]) -> Detector:
+    def create_detector(self, ws_id: WsRef | None, body: Mapping[str, Any]) -> Detector:
         """See ``regex_detector_body``, ``dlp_detector_body`` and ``ai_detector_body``.
         A name already used in the workspace is a ``Conflict``."""
-        return cast(
-            Detector, self.post(f"/api/v1/workspaces/{self._ws(ws_id)}/detectors", dict(body))
-        )
+        return cast(Detector, self.post(f"{self._scoped('detectors', ws_id)}", dict(body)))
 
-    def update_detector(self, ws_id: WsRef, uuid: Ref, body: Mapping[str, Any]) -> Detector:
+    def update_detector(self, ws_id: WsRef | None, uuid: Ref, body: Mapping[str, Any]) -> Detector:
         did = _q(self.resolve_detector(uuid, ws_id))
-        return cast(
-            Detector, self.put(f"/api/v1/workspaces/{self._ws(ws_id)}/detectors/{did}", dict(body))
-        )
+        return cast(Detector, self.put(f"{self._scoped('detectors', ws_id)}/{did}", dict(body)))
 
     def delete_detector(self, uuid: Ref, ws_id: WsRef | None = None) -> None:
         """Delete a workspace detector (``ws_id``) or, as org admin, any detector."""
@@ -2342,7 +2338,7 @@ class FortiAIGate:
 
     def create_guardrail(
         self,
-        ws_id: WsRef,
+        ws_id: WsRef | None,
         name: str,
         detector_ids: Sequence[Ref],
         description: str = "",
@@ -2353,7 +2349,7 @@ class FortiAIGate:
         return cast(
             Guardrail,
             self.post(
-                f"/api/v1/workspaces/{self._ws(ws_id)}/guardrails",
+                f"{self._scoped('guardrails', ws_id)}",
                 guardrail_body(
                     name,
                     self._ids("detectors", detector_ids, ws_id),
@@ -2365,7 +2361,7 @@ class FortiAIGate:
 
     def update_guardrail(
         self,
-        ws_id: WsRef,
+        ws_id: WsRef | None,
         gid: Ref,
         name: str,
         detector_ids: Sequence[Ref],
@@ -2377,7 +2373,7 @@ class FortiAIGate:
         return cast(
             Guardrail,
             self.put(
-                f"/api/v1/workspaces/{self._ws(ws_id)}/guardrails/{g}",
+                f"{self._scoped('guardrails', ws_id)}/{g}",
                 guardrail_body(
                     name,
                     self._ids("detectors", detector_ids, ws_id),
@@ -2542,7 +2538,7 @@ class FortiAIGate:
 
     def _policy(
         self,
-        ws_id: WsRef,
+        ws_id: WsRef | None,
         name: str,
         inputs: Sequence[Ref],
         outputs: Sequence[Ref],
@@ -2561,7 +2557,7 @@ class FortiAIGate:
 
     def create_policy(
         self,
-        ws_id: WsRef,
+        ws_id: WsRef | None,
         name: str,
         input_guardrail_ids: Sequence[Ref],
         output_guardrail_ids: Sequence[Ref],
@@ -2582,11 +2578,11 @@ class FortiAIGate:
             description,
             response_scan_mode,
         )
-        return cast(Policy, self.post(f"/api/v1/workspaces/{self._ws(ws_id)}/policies", body))
+        return cast(Policy, self.post(f"{self._scoped('policies', ws_id)}", body))
 
     def update_policy(
         self,
-        ws_id: WsRef,
+        ws_id: WsRef | None,
         pid: Ref,
         name: str,
         input_guardrail_ids: Sequence[Ref],
@@ -2609,7 +2605,7 @@ class FortiAIGate:
             response_scan_mode,
         )
         p = _q(self.resolve_policy(pid, ws_id))
-        return cast(Policy, self.put(f"/api/v1/workspaces/{self._ws(ws_id)}/policies/{p}", body))
+        return cast(Policy, self.put(f"{self._scoped('policies', ws_id)}/{p}", body))
 
     def delete_policy(self, pid: Ref, ws_id: WsRef | None = None) -> None:
         """Delete a workspace policy (``ws_id``) or an org policy."""
@@ -2727,7 +2723,7 @@ class FortiAIGate:
 
     def create_virtual_key(
         self,
-        ws_id: WsRef,
+        ws_id: WsRef | None,
         name: str,
         *,
         policy_ids: Sequence[Ref] | None = None,
@@ -2747,9 +2743,7 @@ class FortiAIGate:
         for field, value in (("expiresAt", expires_at), ("tpm", tpm), ("rpm", rpm)):
             if value is not None and value != "":
                 body[field] = value
-        return cast(
-            NewVirtualKey, self.post(f"/api/v1/workspaces/{self._ws(ws_id)}/virtual-keys", body)
-        )
+        return cast(NewVirtualKey, self.post(f"{self._scoped('virtual-keys', ws_id)}", body))
 
     def update_virtual_key(
         self,
@@ -2950,9 +2944,9 @@ class FortiAIGate:
             "list[Policy]", self._list(f"/api/v1/workspaces/{self._ws(ws_id)}/attachable-policies")
         )
 
-    def dlp_labels(self) -> list[DlpLabel]:
+    def dlp_labels(self, ws_id: WsRef | None = None) -> list[DlpLabel]:
         """The DLP category names ``dlp_detector_body`` takes."""
-        return cast("list[DlpLabel]", self._list("/api/v1/admin/dlp-labels"))
+        return cast("list[DlpLabel]", self._list(self._scoped("dlp-labels", ws_id)))
 
     def audit_logs(self, offset: int = 0, limit: int = 25) -> AuditLogPage:
         """One page of the org audit log, newest first. ``iter_audit_logs``
@@ -2980,7 +2974,7 @@ class FortiAIGate:
         q.update(_log_filters(filters, AUDIT_FILTERS))
         return cast(
             AuditLogPage,
-            self.get(self._logs_base("audit-logs", ws_id), _cursor_query(q, cursor, limit)),
+            self.get(self._scoped("audit-logs", ws_id), _cursor_query(q, cursor, limit)),
         )
 
     def iter_audit_logs(
@@ -3025,7 +3019,7 @@ class FortiAIGate:
         )
         return cast(
             AuditFilterOptions,
-            self.get(f"{self._logs_base('audit-logs', ws_id)}/filter-options", q or None),
+            self.get(f"{self._scoped('audit-logs', ws_id)}/filter-options", q or None),
         )
 
     def licenses(self) -> Licenses:
@@ -3203,7 +3197,7 @@ class FortiAIGate:
         )
 
     # -- traffic and ICAP logs --------------------------------------------------------------
-    def _logs_base(self, kind: str, ws_id: WsRef | None) -> str:
+    def _scoped(self, kind: str, ws_id: WsRef | None) -> str:
         if ws_id:
             return f"/api/v1/workspaces/{self._ws(ws_id)}/{kind}"
         return f"/api/v1/admin/{kind}"
@@ -3225,7 +3219,7 @@ class FortiAIGate:
         q.update(_log_filters(filters, TRAFFIC_FILTERS))
         return cast(
             TrafficLogPage,
-            self.get(self._logs_base("traffic-logs", ws_id), _cursor_query(q, cursor, limit)),
+            self.get(self._scoped("traffic-logs", ws_id), _cursor_query(q, cursor, limit)),
         )
 
     def traffic_logs(
@@ -3293,7 +3287,7 @@ class FortiAIGate:
     def traffic_log(self, uuid: str, ws_id: WsRef | None = None) -> TrafficLog:
         """The full record: model, verdict, action, detector, guardrail, policy,
         prompt, cost, latency, http status, request id."""
-        data = self.get(f"{self._logs_base('traffic-logs', ws_id)}/{_q(uuid)}")
+        data = self.get(f"{self._scoped('traffic-logs', ws_id)}/{_q(uuid)}")
         return cast(TrafficLog, dict(data) if isinstance(data, dict) else {})
 
     def blocked_requests(
@@ -3392,7 +3386,7 @@ class FortiAIGate:
         return cast(
             TrafficFilterOptions,
             self.get(
-                f"{self._logs_base('traffic-logs', ws_id)}/filter-options",
+                f"{self._scoped('traffic-logs', ws_id)}/filter-options",
                 _log_window(range, start, end),
             ),
         )
@@ -3413,7 +3407,7 @@ class FortiAIGate:
         q = _log_window(range, start, end)
         q.update(_log_filters(filters, ICAP_FILTERS))
         q.update({"offset": int(offset), "limit": int(limit)})
-        return cast(IcapLogPage, self.get(self._logs_base("icap-logs", ws_id), q))
+        return cast(IcapLogPage, self.get(self._scoped("icap-logs", ws_id), q))
 
     def icap_logs(
         self,
@@ -3453,7 +3447,7 @@ class FortiAIGate:
     def icap_log(self, uuid: str, ws_id: WsRef | None = None) -> dict[str, Any]:
         """One ICAP log record. Not verified live (ICAP was off on the test
         appliance), so it is untyped."""
-        data = self.get(f"{self._logs_base('icap-logs', ws_id)}/{_q(uuid)}")
+        data = self.get(f"{self._scoped('icap-logs', ws_id)}/{_q(uuid)}")
         return dict(data) if isinstance(data, dict) else {}
 
     def icap_log_filter_options(
@@ -3467,7 +3461,7 @@ class FortiAIGate:
         return cast(
             "dict[str, Any]",
             self.get(
-                f"{self._logs_base('icap-logs', ws_id)}/filter-options",
+                f"{self._scoped('icap-logs', ws_id)}/filter-options",
                 _log_window(range, start, end),
             ),
         )
@@ -3642,6 +3636,1437 @@ class FortiAIGate:
                     yield json.loads(data)
         finally:
             conn.close()
+
+    # -- organization, settings and licensing -----------------------------------
+    def organization(self, **params: Any) -> Any:
+        """``GET /api/v1/organization``."""
+        return self.get("/api/v1/organization", params or None)
+
+    def update_organization(self, body: Mapping[str, Any] | None = None) -> Any:
+        """``PATCH /api/v1/organization``."""
+        return self.patch("/api/v1/organization", body or {})
+
+    def security_settings(self, **params: Any) -> Any:
+        """``GET /api/v1/settings/security``."""
+        return self.get("/api/v1/settings/security", params or None)
+
+    def update_security_settings(self, body: Mapping[str, Any] | None = None) -> Any:
+        """``PATCH /api/v1/settings/security``."""
+        return self.patch("/api/v1/settings/security", body or {})
+
+    def general_settings(self, **params: Any) -> Any:
+        """``GET /api/v1/settings/general``."""
+        return self.get("/api/v1/settings/general", params or None)
+
+    def update_general_settings(self, body: Mapping[str, Any] | None = None) -> Any:
+        """``PATCH /api/v1/settings/general``."""
+        return self.patch("/api/v1/settings/general", body or {})
+
+    def email_settings(self, **params: Any) -> Any:
+        """``GET /api/v1/settings/email``."""
+        return self.get("/api/v1/settings/email", params or None)
+
+    def update_email_settings(self, body: Mapping[str, Any] | None = None) -> Any:
+        """``PUT /api/v1/settings/email``."""
+        return self.put("/api/v1/settings/email", body or {})
+
+    def send_test_email(self, body: Mapping[str, Any] | None = None) -> Any:
+        """``POST /api/v1/settings/email/test``."""
+        return self.post("/api/v1/settings/email/test", body)
+
+    def system_settings(self, **params: Any) -> Any:
+        """``GET /api/v1/admin/system-settings``."""
+        return self.get("/api/v1/admin/system-settings", params or None)
+
+    def update_system_settings(self, body: Mapping[str, Any] | None = None) -> Any:
+        """``PATCH /api/v1/admin/system-settings``."""
+        return self.patch("/api/v1/admin/system-settings", body or {})
+
+    def deployment(self, **params: Any) -> Any:
+        """``GET /api/v1/admin/deployment``."""
+        return self.get("/api/v1/admin/deployment", params or None)
+
+    def update_deployment(self, body: Mapping[str, Any] | None = None) -> Any:
+        """``PUT /api/v1/admin/deployment``."""
+        return self.put("/api/v1/admin/deployment", body or {})
+
+    def add_license(self, body: Mapping[str, Any] | None = None) -> Any:
+        """``POST /api/v1/admin/licenses``."""
+        return self.post("/api/v1/admin/licenses", body)
+
+    def delete_license(self, serial_number: str) -> Any:
+        """``DELETE /api/v1/admin/licenses/{serial_number}``."""
+        return self.delete(f"/api/v1/admin/licenses/{_q(serial_number)}")
+
+    def backup(self, body: Mapping[str, Any] | None = None) -> Any:
+        """``POST /api/v1/admin/backup``."""
+        return self.post("/api/v1/admin/backup", body)
+
+    def restore(self, body: Mapping[str, Any] | None = None) -> Any:
+        """``POST /api/v1/admin/restore``."""
+        return self.post("/api/v1/admin/restore", body)
+
+    def setup_status(self, **params: Any) -> Any:
+        """``GET /api/v1/setup-status``."""
+        return self.get("/api/v1/setup-status", params or None)
+
+    def setup(self, body: Mapping[str, Any] | None = None) -> Any:
+        """``POST /api/v1/setup``."""
+        return self.post("/api/v1/setup", body)
+
+    def branding(self, **params: Any) -> Any:
+        """``GET /api/v1/branding``."""
+        return self.get("/api/v1/branding", params or None)
+
+    def set_branding(self, slot: str, body: Mapping[str, Any] | None = None) -> Any:
+        """``PUT /api/v1/branding/{slot}``."""
+        return self.put(f"/api/v1/branding/{_q(slot)}", body or {})
+
+    def delete_branding(self, slot: str) -> Any:
+        """``DELETE /api/v1/branding/{slot}``."""
+        return self.delete(f"/api/v1/branding/{_q(slot)}")
+
+    def auth_config(self, **params: Any) -> Any:
+        """``GET /api/v1/auth/config``."""
+        return self.get("/api/v1/auth/config", params or None)
+
+    def client_logs(self, **params: Any) -> Any:
+        """``GET /api/v1/admin/client-logs``."""
+        return self.get("/api/v1/admin/client-logs", params or None)
+
+    def image_metadata(self, **params: Any) -> Any:
+        """``GET /api/image/metadata``."""
+        return self.get("/api/image/metadata", params or None)
+
+    # -- signed-in user ---------------------------------------------------------
+    def dashboard(self, **params: Any) -> Any:
+        """``GET /api/v1/me/dashboard``."""
+        return self.get("/api/v1/me/dashboard", params or None)
+
+    def change_password(self, body: Mapping[str, Any] | None = None) -> Any:
+        """``POST /api/v1/me/password``."""
+        return self.post("/api/v1/me/password", body)
+
+    def password_strength(self, body: Mapping[str, Any] | None = None) -> Any:
+        """``POST /api/v1/me/password/strength``."""
+        return self.post("/api/v1/me/password/strength", body)
+
+    def set_avatar(self, body: Mapping[str, Any] | None = None) -> Any:
+        """``PUT /api/v1/me/avatar``."""
+        return self.put("/api/v1/me/avatar", body or {})
+
+    def delete_avatar(self, body: Mapping[str, Any] | None = None) -> Any:
+        """``DELETE /api/v1/me/avatar``."""
+        return self.request("DELETE", "/api/v1/me/avatar", body)
+
+    def revoke_session(self, family_id: str, body: Mapping[str, Any] | None = None) -> Any:
+        """``POST /api/v1/me/auth/frontend-sessions/{family_id}/revoke``."""
+        return self.post(f"/api/v1/me/auth/frontend-sessions/{_q(family_id)}/revoke", body)
+
+    def my_models(self, **params: Any) -> Any:
+        """``GET /api/v1/me/models``."""
+        return self.get("/api/v1/me/models", params or None)
+
+    def my_resources(self, **params: Any) -> Any:
+        """``GET /api/v1/me/resources``."""
+        return self.get("/api/v1/me/resources", params or None)
+
+    def my_permission_profiles(self, **params: Any) -> Any:
+        """``GET /api/v1/me/permission-profiles``."""
+        return self.get("/api/v1/me/permission-profiles", params or None)
+
+    def my_prompts(self, **params: Any) -> Any:
+        """``GET /api/v1/me/prompts``."""
+        return self.get("/api/v1/me/prompts", params or None)
+
+    def my_prompt(self, prompt_id: str, **params: Any) -> Any:
+        """``GET /api/v1/me/prompts/{prompt_id}``."""
+        return self.get(f"/api/v1/me/prompts/{_q(prompt_id)}", params or None)
+
+    def my_key_options(self, ws_id: WsRef, **params: Any) -> Any:
+        """``GET /api/v1/me/workspaces/{ws}/key-options``."""
+        return self.get(f"/api/v1/me/workspaces/{self._ws(ws_id)}/key-options", params or None)
+
+    def my_workspace_members(self, ws_id: WsRef, **params: Any) -> Any:
+        """``GET /api/v1/me/workspaces/{ws}/members``."""
+        return self.get(f"/api/v1/me/workspaces/{self._ws(ws_id)}/members", params or None)
+
+    # -- users, invitations and sign-in providers -------------------------------
+    def update_user(self, user_id: str, body: Mapping[str, Any] | None = None) -> Any:
+        """``PUT /api/v1/admin/users/{user_id}``."""
+        return self.put(f"/api/v1/admin/users/{_q(user_id)}", body or {})
+
+    def bulk_delete_users(self, body: Mapping[str, Any] | None = None) -> Any:
+        """``POST /api/v1/admin/users/bulk-delete``."""
+        return self.post("/api/v1/admin/users/bulk-delete", body)
+
+    def user_resources(self, user_id: str, **params: Any) -> Any:
+        """``GET /api/v1/admin/users/{user_id}/resources``."""
+        return self.get(f"/api/v1/admin/users/{_q(user_id)}/resources", params or None)
+
+    def user_role_options(self, **params: Any) -> Any:
+        """``GET /api/v1/admin/users/role-options``."""
+        return self.get("/api/v1/admin/users/role-options", params or None)
+
+    def scim_activity(self, **params: Any) -> Any:
+        """``GET /api/v1/admin/users/scim-activity``."""
+        return self.get("/api/v1/admin/users/scim-activity", params or None)
+
+    def reset_user_password(self, user_id: str, body: Mapping[str, Any] | None = None) -> Any:
+        """``POST /api/v1/admin/users/{user_id}/password/reset``."""
+        return self.post(f"/api/v1/admin/users/{_q(user_id)}/password/reset", body)
+
+    def setup_local_signin(self, user_id: str, body: Mapping[str, Any] | None = None) -> Any:
+        """``POST /api/v1/admin/users/{user_id}/local-signin-setup``."""
+        return self.post(f"/api/v1/admin/users/{_q(user_id)}/local-signin-setup", body)
+
+    def complete_local_signin(self, body: Mapping[str, Any] | None = None) -> Any:
+        """``POST /api/v1/local-signin-setup/complete``."""
+        return self.post("/api/v1/local-signin-setup/complete", body)
+
+    def set_permission_override(self, user_id: str, body: Mapping[str, Any] | None = None) -> Any:
+        """``PUT /api/v1/admin/users/{user_id}/permission-profile-override``."""
+        return self.put(
+            f"/api/v1/admin/users/{_q(user_id)}/permission-profile-override", body or {}
+        )
+
+    def invitation(self, invitation_id: str, **params: Any) -> Any:
+        """``GET /api/v1/invitations/{invitation_id}``."""
+        return self.get(f"/api/v1/invitations/{_q(invitation_id)}", params or None)
+
+    def identify_invitation(self, invitation_id: str, body: Mapping[str, Any] | None = None) -> Any:
+        """``POST /api/v1/invitations/{invitation_id}/identify``."""
+        return self.post(f"/api/v1/invitations/{_q(invitation_id)}/identify", body)
+
+    def invitation_password_strength(
+        self, invitation_id: str, body: Mapping[str, Any] | None = None
+    ) -> Any:
+        """``POST /api/v1/invitations/{invitation_id}/password/strength``."""
+        return self.post(f"/api/v1/invitations/{_q(invitation_id)}/password/strength", body)
+
+    def email_capability(self, **params: Any) -> Any:
+        """``GET /api/v1/admin/user-invitations/email-capability``."""
+        return self.get("/api/v1/admin/user-invitations/email-capability", params or None)
+
+    def user_provisioning(self, **params: Any) -> Any:
+        """``GET /api/v1/admin/user-provisioning``."""
+        return self.get("/api/v1/admin/user-provisioning", params or None)
+
+    def update_user_provisioning(self, body: Mapping[str, Any] | None = None) -> Any:
+        """``PUT /api/v1/admin/user-provisioning``."""
+        return self.put("/api/v1/admin/user-provisioning", body or {})
+
+    def rotate_provisioning_token(self, body: Mapping[str, Any] | None = None) -> Any:
+        """``POST /api/v1/admin/user-provisioning/rotate-token``."""
+        return self.post("/api/v1/admin/user-provisioning/rotate-token", body)
+
+    def provisioning_group_options(self, **params: Any) -> Any:
+        """``GET /api/v1/admin/user-provisioning/group-options``."""
+        return self.get("/api/v1/admin/user-provisioning/group-options", params or None)
+
+    def authentication(self, **params: Any) -> Any:
+        """``GET /api/v1/admin/authentication``."""
+        return self.get("/api/v1/admin/authentication", params or None)
+
+    def auth_providers(self, **params: Any) -> Any:
+        """``GET /api/v1/admin/authentication/providers``."""
+        return self.get("/api/v1/admin/authentication/providers", params or None)
+
+    def update_auth_provider(self, provider_id: str, body: Mapping[str, Any] | None = None) -> Any:
+        """``PUT /api/v1/admin/authentication/providers/{provider_id}``."""
+        return self.put(f"/api/v1/admin/authentication/providers/{_q(provider_id)}", body or {})
+
+    def set_auth_provider_activation(
+        self, provider_id: str, body: Mapping[str, Any] | None = None
+    ) -> Any:
+        """``PUT /api/v1/admin/authentication/providers/{provider_id}/activation``."""
+        return self.put(
+            f"/api/v1/admin/authentication/providers/{_q(provider_id)}/activation", body or {}
+        )
+
+    def auth_provider_activation_preview(self, provider_id: str, **params: Any) -> Any:
+        """``GET /api/v1/admin/authentication/providers/{provider_id}/activation-preview``."""
+        return self.get(
+            f"/api/v1/admin/authentication/providers/{_q(provider_id)}/activation-preview",
+            params or None,
+        )
+
+    def check_auth_provider(self, provider_id: str, body: Mapping[str, Any] | None = None) -> Any:
+        """``POST /api/v1/admin/authentication/providers/{provider_id}/check``."""
+        return self.post(f"/api/v1/admin/authentication/providers/{_q(provider_id)}/check", body)
+
+    def prepare_auth_provider_sp(
+        self, provider_id: str, body: Mapping[str, Any] | None = None
+    ) -> Any:
+        """``POST /api/v1/admin/authentication/providers/{provider_id}/prepare-sp``."""
+        return self.post(
+            f"/api/v1/admin/authentication/providers/{_q(provider_id)}/prepare-sp", body
+        )
+
+    def regenerate_auth_provider_sp(
+        self, provider_id: str, body: Mapping[str, Any] | None = None
+    ) -> Any:
+        """``POST /api/v1/admin/authentication/providers/{provider_id}/regenerate-sp``."""
+        return self.post(
+            f"/api/v1/admin/authentication/providers/{_q(provider_id)}/regenerate-sp", body
+        )
+
+    def rotate_auth_provider_scim_token(
+        self, provider_id: str, body: Mapping[str, Any] | None = None
+    ) -> Any:
+        """``POST /api/v1/admin/authentication/providers/{provider_id}/scim/rotate-token``."""
+        return self.post(
+            f"/api/v1/admin/authentication/providers/{_q(provider_id)}/scim/rotate-token", body
+        )
+
+    def start_test_signin(self, provider_id: str, body: Mapping[str, Any] | None = None) -> Any:
+        """``POST /api/v1/admin/authentication/providers/{provider_id}/test-sign-in``."""
+        return self.post(
+            f"/api/v1/admin/authentication/providers/{_q(provider_id)}/test-sign-in", body
+        )
+
+    def test_signin(self, provider_id: str, test_id: str, **params: Any) -> Any:
+        """``GET /api/v1/admin/authentication/providers/{provider_id}/test-sign-in/{test_id}``."""
+        return self.get(
+            f"/api/v1/admin/authentication/providers/{_q(provider_id)}/test-sign-in/{_q(test_id)}",
+            params or None,
+        )
+
+    def cancel_test_signin(self, provider_id: str, test_id: str) -> Any:
+        """``DELETE /api/v1/admin/authentication/providers/{provider_id}/test-sign-in/{test_id}``"""
+        return self.delete(
+            f"/api/v1/admin/authentication/providers/{_q(provider_id)}/test-sign-in/{_q(test_id)}"
+        )
+
+    # -- roles, access profiles, permission profiles and api tokens -------------
+    def roles(self, **params: Any) -> Any:
+        """``GET /api/v1/admin/roles``."""
+        return self.get("/api/v1/admin/roles", params or None)
+
+    def org_role(self, role_id: str, **params: Any) -> Any:
+        """``GET /api/v1/admin/roles/{role_id}``."""
+        return self.get(f"/api/v1/admin/roles/{_q(role_id)}", params or None)
+
+    def create_role(self, body: Mapping[str, Any] | None = None) -> Any:
+        """``POST /api/v1/admin/roles``."""
+        return self.post("/api/v1/admin/roles", body)
+
+    def update_role(self, role_id: str, body: Mapping[str, Any] | None = None) -> Any:
+        """``PUT /api/v1/admin/roles/{role_id}``."""
+        return self.put(f"/api/v1/admin/roles/{_q(role_id)}", body or {})
+
+    def delete_role(self, role_id: str) -> Any:
+        """``DELETE /api/v1/admin/roles/{role_id}``."""
+        return self.delete(f"/api/v1/admin/roles/{_q(role_id)}")
+
+    def role_impact(self, role_id: str, body: Mapping[str, Any] | None = None) -> Any:
+        """``POST /api/v1/admin/roles/{role_id}/impact``."""
+        return self.post(f"/api/v1/admin/roles/{_q(role_id)}/impact", body)
+
+    def role_options(self, **params: Any) -> Any:
+        """``GET /api/v1/admin/roles/options``."""
+        return self.get("/api/v1/admin/roles/options", params or None)
+
+    def access_profiles(self, **params: Any) -> Any:
+        """``GET /api/v1/admin/access-profiles``."""
+        return self.get("/api/v1/admin/access-profiles", params or None)
+
+    def access_profile(self, profile_id: str, **params: Any) -> Any:
+        """``GET /api/v1/admin/access-profiles/{profile_id}``."""
+        return self.get(f"/api/v1/admin/access-profiles/{_q(profile_id)}", params or None)
+
+    def create_access_profile(self, body: Mapping[str, Any] | None = None) -> Any:
+        """``POST /api/v1/admin/access-profiles``."""
+        return self.post("/api/v1/admin/access-profiles", body)
+
+    def update_access_profile(self, profile_id: str, body: Mapping[str, Any] | None = None) -> Any:
+        """``PUT /api/v1/admin/access-profiles/{profile_id}``."""
+        return self.put(f"/api/v1/admin/access-profiles/{_q(profile_id)}", body or {})
+
+    def delete_access_profile(self, profile_id: str) -> Any:
+        """``DELETE /api/v1/admin/access-profiles/{profile_id}``."""
+        return self.delete(f"/api/v1/admin/access-profiles/{_q(profile_id)}")
+
+    def duplicate_access_profile(
+        self, profile_id: str, body: Mapping[str, Any] | None = None
+    ) -> Any:
+        """``POST /api/v1/admin/access-profiles/{profile_id}/duplicate``."""
+        return self.post(f"/api/v1/admin/access-profiles/{_q(profile_id)}/duplicate", body)
+
+    def access_profile_impact(self, profile_id: str, **params: Any) -> Any:
+        """``GET /api/v1/admin/access-profiles/{profile_id}/impact``."""
+        return self.get(f"/api/v1/admin/access-profiles/{_q(profile_id)}/impact", params or None)
+
+    def access_profile_resource_catalog(self, **params: Any) -> Any:
+        """``GET /api/v1/admin/access-profiles/resource-catalog``."""
+        return self.get("/api/v1/admin/access-profiles/resource-catalog", params or None)
+
+    def org_permission_profiles(self, **params: Any) -> Any:
+        """``GET /api/v1/admin/permission-profiles``."""
+        return self.get("/api/v1/admin/permission-profiles", params or None)
+
+    def org_permission_profile(self, profile_id: str, **params: Any) -> Any:
+        """``GET /api/v1/admin/permission-profiles/{profile_id}``."""
+        return self.get(f"/api/v1/admin/permission-profiles/{_q(profile_id)}", params or None)
+
+    def create_org_permission_profile(self, body: Mapping[str, Any] | None = None) -> Any:
+        """``POST /api/v1/admin/permission-profiles``."""
+        return self.post("/api/v1/admin/permission-profiles", body)
+
+    def update_org_permission_profile(
+        self, profile_id: str, body: Mapping[str, Any] | None = None
+    ) -> Any:
+        """``PUT /api/v1/admin/permission-profiles/{profile_id}``."""
+        return self.put(f"/api/v1/admin/permission-profiles/{_q(profile_id)}", body or {})
+
+    def delete_org_permission_profile(self, profile_id: str) -> Any:
+        """``DELETE /api/v1/admin/permission-profiles/{profile_id}``."""
+        return self.delete(f"/api/v1/admin/permission-profiles/{_q(profile_id)}")
+
+    def org_permission_profile_holders(self, profile_id: str, **params: Any) -> Any:
+        """``GET /api/v1/admin/permission-profiles/{profile_id}/holders``."""
+        return self.get(
+            f"/api/v1/admin/permission-profiles/{_q(profile_id)}/holders", params or None
+        )
+
+    def permission_profile_options(self, ws_id: WsRef, **params: Any) -> Any:
+        """``GET /api/v1/admin/workspaces/{ws}/permission-profile-options``."""
+        return self.get(
+            f"/api/v1/admin/workspaces/{self._ws(ws_id)}/permission-profile-options", params or None
+        )
+
+    def access_tokens(self, **params: Any) -> Any:
+        """``GET /api/v1/admin/access-tokens``."""
+        return self.get("/api/v1/admin/access-tokens", params or None)
+
+    def create_access_token(self, body: Mapping[str, Any] | None = None) -> Any:
+        """``POST /api/v1/admin/access-tokens``."""
+        return self.post("/api/v1/admin/access-tokens", body)
+
+    def update_access_token(self, token_id: str, body: Mapping[str, Any] | None = None) -> Any:
+        """``PATCH /api/v1/admin/access-tokens/{token_id}``."""
+        return self.patch(f"/api/v1/admin/access-tokens/{_q(token_id)}", body or {})
+
+    def delete_access_token(self, token_id: str) -> Any:
+        """``DELETE /api/v1/admin/access-tokens/{token_id}``."""
+        return self.delete(f"/api/v1/admin/access-tokens/{_q(token_id)}")
+
+    def regenerate_access_token(self, token_id: str, body: Mapping[str, Any] | None = None) -> Any:
+        """``POST /api/v1/admin/access-tokens/{token_id}/regenerate``."""
+        return self.post(f"/api/v1/admin/access-tokens/{_q(token_id)}/regenerate", body)
+
+    def revoke_access_token(self, token_id: str, body: Mapping[str, Any] | None = None) -> Any:
+        """``POST /api/v1/admin/access-tokens/{token_id}/revoke``."""
+        return self.post(f"/api/v1/admin/access-tokens/{_q(token_id)}/revoke", body)
+
+    def access_token_scope_options(self, **params: Any) -> Any:
+        """``GET /api/v1/admin/access-tokens/scope-options``."""
+        return self.get("/api/v1/admin/access-tokens/scope-options", params or None)
+
+    # -- workspaces, members and projects ---------------------------------------
+    def update_workspace(self, ws_id: WsRef, body: Mapping[str, Any] | None = None) -> Any:
+        """``PUT /api/v1/admin/workspaces/{ws}``."""
+        return self.put(f"/api/v1/admin/workspaces/{self._ws(ws_id)}", body or {})
+
+    def update_workspace_settings(self, ws_id: WsRef, body: Mapping[str, Any] | None = None) -> Any:
+        """``PUT /api/v1/workspaces/{ws}``."""
+        return self.put(f"/api/v1/workspaces/{self._ws(ws_id)}", body or {})
+
+    def add_workspace_member(self, ws_id: WsRef, body: Mapping[str, Any] | None = None) -> Any:
+        """``POST /api/v1/workspaces/{ws}/members``."""
+        return self.post(f"/api/v1/workspaces/{self._ws(ws_id)}/members", body)
+
+    def remove_workspace_member(self, ws_id: WsRef, member_id: str) -> Any:
+        """``DELETE /api/v1/workspaces/{ws}/members/{member_id}``."""
+        return self.delete(f"/api/v1/workspaces/{self._ws(ws_id)}/members/{_q(member_id)}")
+
+    def set_member_permission_profile(
+        self, ws_id: WsRef, user_id: str, body: Mapping[str, Any] | None = None
+    ) -> Any:
+        """``PUT /api/v1/workspaces/{ws}/members/{user_id}/permission-profile``."""
+        return self.put(
+            f"/api/v1/workspaces/{self._ws(ws_id)}/members/{_q(user_id)}/permission-profile",
+            body or {},
+        )
+
+    def member_resources(self, ws_id: WsRef, user_id: str, **params: Any) -> Any:
+        """``GET /api/v1/workspaces/{ws}/members/{user_id}/resources``."""
+        return self.get(
+            f"/api/v1/workspaces/{self._ws(ws_id)}/members/{_q(user_id)}/resources", params or None
+        )
+
+    def member_permissions(self, ws_id: WsRef, **params: Any) -> Any:
+        """``GET /api/v1/workspaces/{ws}/member-permissions``."""
+        return self.get(f"/api/v1/workspaces/{self._ws(ws_id)}/member-permissions", params or None)
+
+    def update_member_permissions(self, ws_id: WsRef, body: Mapping[str, Any] | None = None) -> Any:
+        """``PATCH /api/v1/workspaces/{ws}/member-permissions``."""
+        return self.patch(f"/api/v1/workspaces/{self._ws(ws_id)}/member-permissions", body or {})
+
+    def invitable_users(self, ws_id: WsRef, **params: Any) -> Any:
+        """``GET /api/v1/workspaces/{ws}/invitable-users``."""
+        return self.get(f"/api/v1/workspaces/{self._ws(ws_id)}/invitable-users", params or None)
+
+    def project(self, ws_id: WsRef, project_id: str, **params: Any) -> Any:
+        """``GET /api/v1/workspaces/{ws}/projects/{project_id}``."""
+        return self.get(
+            f"/api/v1/workspaces/{self._ws(ws_id)}/projects/{_q(project_id)}", params or None
+        )
+
+    def create_project(self, ws_id: WsRef, body: Mapping[str, Any] | None = None) -> Any:
+        """``POST /api/v1/workspaces/{ws}/projects``."""
+        return self.post(f"/api/v1/workspaces/{self._ws(ws_id)}/projects", body)
+
+    def update_project(
+        self, ws_id: WsRef, project_id: str, body: Mapping[str, Any] | None = None
+    ) -> Any:
+        """``PUT /api/v1/workspaces/{ws}/projects/{project_id}``."""
+        return self.put(
+            f"/api/v1/workspaces/{self._ws(ws_id)}/projects/{_q(project_id)}", body or {}
+        )
+
+    def org_projects(self, **params: Any) -> Any:
+        """``GET /api/v1/admin/projects``."""
+        return self.get("/api/v1/admin/projects", params or None)
+
+    def org_project(self, project_id: str, **params: Any) -> Any:
+        """``GET /api/v1/admin/projects/{project_id}``."""
+        return self.get(f"/api/v1/admin/projects/{_q(project_id)}", params or None)
+
+    def create_org_project(self, body: Mapping[str, Any] | None = None) -> Any:
+        """``POST /api/v1/admin/projects``."""
+        return self.post("/api/v1/admin/projects", body)
+
+    def update_org_project(self, project_id: str, body: Mapping[str, Any] | None = None) -> Any:
+        """``PUT /api/v1/admin/projects/{project_id}``."""
+        return self.put(f"/api/v1/admin/projects/{_q(project_id)}", body or {})
+
+    def delete_org_project(self, project_id: str) -> Any:
+        """``DELETE /api/v1/admin/projects/{project_id}``."""
+        return self.delete(f"/api/v1/admin/projects/{_q(project_id)}")
+
+    def project_llm_policies(self, **params: Any) -> Any:
+        """``GET /api/v1/admin/projects/llm-policies``."""
+        return self.get("/api/v1/admin/projects/llm-policies", params or None)
+
+    # -- ai providers, models and routing ---------------------------------------
+    def ai_provider(self, provider_id: str, **params: Any) -> Any:
+        """``GET /api/v1/admin/ai-providers/{provider_id}``."""
+        return self.get(f"/api/v1/admin/ai-providers/{_q(provider_id)}", params or None)
+
+    def create_ai_provider(self, body: Mapping[str, Any] | None = None) -> Any:
+        """``POST /api/v1/admin/ai-providers``."""
+        return self.post("/api/v1/admin/ai-providers", body)
+
+    def update_ai_provider(self, provider_id: str, body: Mapping[str, Any] | None = None) -> Any:
+        """``PUT /api/v1/admin/ai-providers/{provider_id}``."""
+        return self.put(f"/api/v1/admin/ai-providers/{_q(provider_id)}", body or {})
+
+    def delete_ai_provider(self, provider_id: str) -> Any:
+        """``DELETE /api/v1/admin/ai-providers/{provider_id}``."""
+        return self.delete(f"/api/v1/admin/ai-providers/{_q(provider_id)}")
+
+    def test_ai_provider(self, body: Mapping[str, Any] | None = None) -> Any:
+        """``POST /api/v1/admin/ai-providers/connectivity-tests``."""
+        return self.post("/api/v1/admin/ai-providers/connectivity-tests", body)
+
+    def ai_provider_key_impact(self, provider_id: str, key_id: str, **params: Any) -> Any:
+        """``GET /api/v1/admin/ai-providers/{provider_id}/keys/{key_id}/impact``."""
+        return self.get(
+            f"/api/v1/admin/ai-providers/{_q(provider_id)}/keys/{_q(key_id)}/impact", params or None
+        )
+
+    def model_health_history(self, provider_id: str, model_uuid: str, **params: Any) -> Any:
+        """``GET /api/v1/admin/ai-providers/{provider_id}/models/{model_uuid}/health-history``."""
+        return self.get(
+            f"/api/v1/admin/ai-providers/{_q(provider_id)}/models/{_q(model_uuid)}/health-history",
+            params or None,
+        )
+
+    def check_model_health(self, body: Mapping[str, Any] | None = None) -> Any:
+        """``POST /api/v1/admin/models/health-checks``."""
+        return self.post("/api/v1/admin/models/health-checks", body)
+
+    def provider_catalog(self, **params: Any) -> Any:
+        """``GET /api/v1/admin/provider-catalog``."""
+        return self.get("/api/v1/admin/provider-catalog", params or None)
+
+    def fetch_provider_models(self, platform: str, body: Mapping[str, Any] | None = None) -> Any:
+        """``POST /api/v1/admin/provider-catalog/{platform}/fetch-models``."""
+        return self.post(f"/api/v1/admin/provider-catalog/{_q(platform)}/fetch-models", body)
+
+    def create_model_group(self, body: Mapping[str, Any] | None = None) -> Any:
+        """``POST /api/v1/model-groups``."""
+        return self.post("/api/v1/model-groups", body)
+
+    def update_model_group(self, group_id: str, body: Mapping[str, Any] | None = None) -> Any:
+        """``PUT /api/v1/model-groups/{group_id}``."""
+        return self.put(f"/api/v1/model-groups/{_q(group_id)}", body or {})
+
+    def delete_model_groups(self, body: Mapping[str, Any] | None = None) -> Any:
+        """``DELETE /api/v1/model-groups``."""
+        return self.request("DELETE", "/api/v1/model-groups", body)
+
+    def model_group_impact(self, group_id: str, **params: Any) -> Any:
+        """``GET /api/v1/model-groups/{group_id}/impact``."""
+        return self.get(f"/api/v1/model-groups/{_q(group_id)}/impact", params or None)
+
+    def preview_model_group_impact(
+        self, group_id: str, body: Mapping[str, Any] | None = None
+    ) -> Any:
+        """``POST /api/v1/model-groups/{group_id}/impact/preview``."""
+        return self.post(f"/api/v1/model-groups/{_q(group_id)}/impact/preview", body)
+
+    def model_fallbacks(self, **params: Any) -> Any:
+        """``GET /api/v1/model-fallbacks``."""
+        return self.get("/api/v1/model-fallbacks", params or None)
+
+    def create_model_fallback(self, body: Mapping[str, Any] | None = None) -> Any:
+        """``POST /api/v1/model-fallbacks``."""
+        return self.post("/api/v1/model-fallbacks", body)
+
+    def update_model_fallback(self, rule_id: str, body: Mapping[str, Any] | None = None) -> Any:
+        """``PUT /api/v1/model-fallbacks/{rule_id}``."""
+        return self.put(f"/api/v1/model-fallbacks/{_q(rule_id)}", body or {})
+
+    def delete_model_fallbacks(self, body: Mapping[str, Any] | None = None) -> Any:
+        """``DELETE /api/v1/model-fallbacks``."""
+        return self.request("DELETE", "/api/v1/model-fallbacks", body)
+
+    def global_margin(self, **params: Any) -> Any:
+        """``GET /api/v1/admin/pricing/global-margin``."""
+        return self.get("/api/v1/admin/pricing/global-margin", params or None)
+
+    def set_global_margin(self, body: Mapping[str, Any] | None = None) -> Any:
+        """``PUT /api/v1/admin/pricing/global-margin``."""
+        return self.put("/api/v1/admin/pricing/global-margin", body or {})
+
+    def delete_global_margin(self, body: Mapping[str, Any] | None = None) -> Any:
+        """``DELETE /api/v1/admin/pricing/global-margin``."""
+        return self.request("DELETE", "/api/v1/admin/pricing/global-margin", body)
+
+    def provider_discounts(self, **params: Any) -> Any:
+        """``GET /api/v1/admin/pricing/provider-discounts``."""
+        return self.get("/api/v1/admin/pricing/provider-discounts", params or None)
+
+    def set_provider_discount(self, provider_id: str, body: Mapping[str, Any] | None = None) -> Any:
+        """``PUT /api/v1/admin/pricing/provider-discounts/{provider_id}``."""
+        return self.put(f"/api/v1/admin/pricing/provider-discounts/{_q(provider_id)}", body or {})
+
+    def delete_provider_discount(self, provider_id: str) -> Any:
+        """``DELETE /api/v1/admin/pricing/provider-discounts/{provider_id}``."""
+        return self.delete(f"/api/v1/admin/pricing/provider-discounts/{_q(provider_id)}")
+
+    def provider_margins(self, **params: Any) -> Any:
+        """``GET /api/v1/admin/pricing/provider-margins``."""
+        return self.get("/api/v1/admin/pricing/provider-margins", params or None)
+
+    def set_provider_margin(self, provider_id: str, body: Mapping[str, Any] | None = None) -> Any:
+        """``PUT /api/v1/admin/pricing/provider-margins/{provider_id}``."""
+        return self.put(f"/api/v1/admin/pricing/provider-margins/{_q(provider_id)}", body or {})
+
+    def delete_provider_margin(self, provider_id: str) -> Any:
+        """``DELETE /api/v1/admin/pricing/provider-margins/{provider_id}``."""
+        return self.delete(f"/api/v1/admin/pricing/provider-margins/{_q(provider_id)}")
+
+    def pricing_source(self, **params: Any) -> Any:
+        """``GET /api/v1/admin/pricing/source``."""
+        return self.get("/api/v1/admin/pricing/source", params or None)
+
+    def reload_pricing(self, body: Mapping[str, Any] | None = None) -> Any:
+        """``POST /api/v1/admin/pricing/reload``."""
+        return self.post("/api/v1/admin/pricing/reload", body)
+
+    def passthrough_routes(self, **params: Any) -> Any:
+        """``GET /api/v1/admin/passthrough-routes``."""
+        return self.get("/api/v1/admin/passthrough-routes", params or None)
+
+    def create_passthrough_route(self, body: Mapping[str, Any] | None = None) -> Any:
+        """``POST /api/v1/admin/passthrough-routes``."""
+        return self.post("/api/v1/admin/passthrough-routes", body)
+
+    def update_passthrough_route(self, route_id: str, body: Mapping[str, Any] | None = None) -> Any:
+        """``PUT /api/v1/admin/passthrough-routes/{route_id}``."""
+        return self.put(f"/api/v1/admin/passthrough-routes/{_q(route_id)}", body or {})
+
+    def delete_passthrough_route(self, route_id: str) -> Any:
+        """``DELETE /api/v1/admin/passthrough-routes/{route_id}``."""
+        return self.delete(f"/api/v1/admin/passthrough-routes/{_q(route_id)}")
+
+    # -- detectors, guardrails and policies -------------------------------------
+    def get_detector(self, detector_uuid: str, *, ws_id: WsRef | None = None, **params: Any) -> Any:
+        """``GET /api/v1/admin/detectors/{detector_uuid}`` (with ``ws_id``: the workspace path)."""
+        base = self._scoped("", ws_id)
+        return self.get(f"{base}detectors/{_q(detector_uuid)}", params or None)
+
+    def detector_versions(
+        self, detector_uuid: str, *, ws_id: WsRef | None = None, **params: Any
+    ) -> Any:
+        """``GET /api/v1/admin/detectors/{detector_uuid}/versions``
+        With ``ws_id``: the workspace path."""
+        base = self._scoped("", ws_id)
+        return self.get(f"{base}detectors/{_q(detector_uuid)}/versions", params or None)
+
+    def update_detector_version(
+        self,
+        detector_uuid: str,
+        version: str,
+        body: Mapping[str, Any] | None = None,
+        *,
+        ws_id: WsRef | None = None,
+    ) -> Any:
+        """``PATCH /api/v1/admin/detectors/{detector_uuid}/versions/{version}``
+        With ``ws_id``: the workspace path."""
+        base = self._scoped("", ws_id)
+        return self.patch(f"{base}detectors/{_q(detector_uuid)}/versions/{_q(version)}", body or {})
+
+    def restore_detector_version(
+        self,
+        detector_uuid: str,
+        version: str,
+        body: Mapping[str, Any] | None = None,
+        *,
+        ws_id: WsRef | None = None,
+    ) -> Any:
+        """``POST /api/v1/admin/detectors/{detector_uuid}/versions/{version}/restore``
+        With ``ws_id``: the workspace path."""
+        base = self._scoped("", ws_id)
+        return self.post(
+            f"{base}detectors/{_q(detector_uuid)}/versions/{_q(version)}/restore", body
+        )
+
+    def builtin_detector_versions(
+        self, detector_id: str, *, ws_id: WsRef | None = None, **params: Any
+    ) -> Any:
+        """``GET /api/v1/admin/built-in-detectors/{detector_id}/versions``
+        With ``ws_id``: the workspace path."""
+        base = self._scoped("", ws_id)
+        return self.get(f"{base}built-in-detectors/{_q(detector_id)}/versions", params or None)
+
+    def detector_impact(self, ws_id: WsRef, detector_uuid: str, **params: Any) -> Any:
+        """``GET /api/v1/workspaces/{ws}/detectors/{detector_uuid}/impact``."""
+        return self.get(
+            f"/api/v1/workspaces/{self._ws(ws_id)}/detectors/{_q(detector_uuid)}/impact",
+            params or None,
+        )
+
+    def guardrail_impact(self, ws_id: WsRef, guardrail_id: str, **params: Any) -> Any:
+        """``GET /api/v1/workspaces/{ws}/guardrails/{guardrail_id}/impact``."""
+        return self.get(
+            f"/api/v1/workspaces/{self._ws(ws_id)}/guardrails/{_q(guardrail_id)}/impact",
+            params or None,
+        )
+
+    def policy_impact(self, ws_id: WsRef, policy_id: str, **params: Any) -> Any:
+        """``GET /api/v1/workspaces/{ws}/policies/{policy_id}/impact``."""
+        return self.get(
+            f"/api/v1/workspaces/{self._ws(ws_id)}/policies/{_q(policy_id)}/impact", params or None
+        )
+
+    def policy_resource_catalog(self, **params: Any) -> Any:
+        """``GET /api/v1/admin/policies/resource-catalog``."""
+        return self.get("/api/v1/admin/policies/resource-catalog", params or None)
+
+    # -- virtual keys -----------------------------------------------------------
+    def virtual_key_secret(self, key_id: str, *, ws_id: WsRef | None = None, **params: Any) -> Any:
+        """``GET /api/v1/admin/virtual-keys/{key_id}/secret``
+        With ``ws_id``: the workspace path."""
+        base = self._scoped("", ws_id)
+        return self.get(f"{base}virtual-keys/{_q(key_id)}/secret", params or None)
+
+    def delete_virtual_keys(
+        self, body: Mapping[str, Any] | None = None, *, ws_id: WsRef | None = None
+    ) -> Any:
+        """``DELETE /api/v1/admin/virtual-keys`` (with ``ws_id``: the workspace path)."""
+        base = self._scoped("", ws_id)
+        return self.request("DELETE", f"{base}virtual-keys", body)
+
+    def key_llm_policies(self, *, ws_id: WsRef | None = None, **params: Any) -> Any:
+        """``GET /api/v1/admin/virtual-keys/llm-policies`` (with ``ws_id``: the workspace path)."""
+        base = self._scoped("", ws_id)
+        return self.get(f"{base}virtual-keys/llm-policies", params or None)
+
+    def key_mcp_policies(self, *, ws_id: WsRef | None = None, **params: Any) -> Any:
+        """``GET /api/v1/admin/virtual-keys/mcp-policies`` (with ``ws_id``: the workspace path)."""
+        base = self._scoped("", ws_id)
+        return self.get(f"{base}virtual-keys/mcp-policies", params or None)
+
+    def key_owner_options(self, *, ws_id: WsRef | None = None, **params: Any) -> Any:
+        """``GET /api/v1/admin/virtual-keys/owner-options`` (with ``ws_id``: the workspace path)."""
+        base = self._scoped("", ws_id)
+        return self.get(f"{base}virtual-keys/owner-options", params or None)
+
+    def key_owner_resources(
+        self, user_id: str, *, ws_id: WsRef | None = None, **params: Any
+    ) -> Any:
+        """``GET /api/v1/admin/virtual-keys/owners/{user_id}/resources``
+        With ``ws_id``: the workspace path."""
+        base = self._scoped("", ws_id)
+        return self.get(f"{base}virtual-keys/owners/{_q(user_id)}/resources", params or None)
+
+    def key_resource_catalog(self, *, ws_id: WsRef | None = None, **params: Any) -> Any:
+        """``GET /api/v1/admin/virtual-keys/resource-catalog``
+        With ``ws_id``: the workspace path."""
+        base = self._scoped("", ws_id)
+        return self.get(f"{base}virtual-keys/resource-catalog", params or None)
+
+    def my_virtual_keys(self, **params: Any) -> Any:
+        """``GET /api/v1/me/virtual-keys``."""
+        return self.get("/api/v1/me/virtual-keys", params or None)
+
+    def my_virtual_key(self, key_id: str, **params: Any) -> Any:
+        """``GET /api/v1/me/virtual-keys/{key_id}``."""
+        return self.get(f"/api/v1/me/virtual-keys/{_q(key_id)}", params or None)
+
+    def my_virtual_key_secret(self, key_id: str, **params: Any) -> Any:
+        """``GET /api/v1/me/virtual-keys/{key_id}/secret``."""
+        return self.get(f"/api/v1/me/virtual-keys/{_q(key_id)}/secret", params or None)
+
+    def create_my_virtual_key(self, body: Mapping[str, Any] | None = None) -> Any:
+        """``POST /api/v1/me/virtual-keys``."""
+        return self.post("/api/v1/me/virtual-keys", body)
+
+    def update_my_virtual_key(self, key_id: str, body: Mapping[str, Any] | None = None) -> Any:
+        """``PUT /api/v1/me/virtual-keys/{key_id}``."""
+        return self.put(f"/api/v1/me/virtual-keys/{_q(key_id)}", body or {})
+
+    def rotate_my_virtual_key(self, key_id: str, body: Mapping[str, Any] | None = None) -> Any:
+        """``POST /api/v1/me/virtual-keys/{key_id}/rotate``."""
+        return self.post(f"/api/v1/me/virtual-keys/{_q(key_id)}/rotate", body)
+
+    def revoke_my_virtual_key(self, key_id: str, body: Mapping[str, Any] | None = None) -> Any:
+        """``POST /api/v1/me/virtual-keys/{key_id}/revoke``."""
+        return self.post(f"/api/v1/me/virtual-keys/{_q(key_id)}/revoke", body)
+
+    def delete_my_virtual_key(self, key_id: str) -> Any:
+        """``DELETE /api/v1/me/virtual-keys/{key_id}``."""
+        return self.delete(f"/api/v1/me/virtual-keys/{_q(key_id)}")
+
+    def delete_my_virtual_keys(self, body: Mapping[str, Any] | None = None) -> Any:
+        """``DELETE /api/v1/me/virtual-keys``."""
+        return self.request("DELETE", "/api/v1/me/virtual-keys", body)
+
+    def my_key_llm_policies(self, **params: Any) -> Any:
+        """``GET /api/v1/me/virtual-keys/llm-policies``."""
+        return self.get("/api/v1/me/virtual-keys/llm-policies", params or None)
+
+    def my_key_mcp_policies(self, **params: Any) -> Any:
+        """``GET /api/v1/me/virtual-keys/mcp-policies``."""
+        return self.get("/api/v1/me/virtual-keys/mcp-policies", params or None)
+
+    # -- mcp servers and endpoints ----------------------------------------------
+    def mcp_servers(self, *, ws_id: WsRef | None = None, **params: Any) -> Any:
+        """``GET /api/v1/admin/mcp-servers`` (with ``ws_id``: the workspace path)."""
+        base = self._scoped("", ws_id)
+        return self.get(f"{base}mcp-servers", params or None)
+
+    def mcp_server(self, server_id: str, *, ws_id: WsRef | None = None, **params: Any) -> Any:
+        """``GET /api/v1/admin/mcp-servers/{server_id}`` (with ``ws_id``: the workspace path)."""
+        base = self._scoped("", ws_id)
+        return self.get(f"{base}mcp-servers/{_q(server_id)}", params or None)
+
+    def mcp_server_options(self, *, ws_id: WsRef | None = None, **params: Any) -> Any:
+        """``GET /api/v1/admin/mcp-servers/options`` (with ``ws_id``: the workspace path)."""
+        base = self._scoped("", ws_id)
+        return self.get(f"{base}mcp-servers/options", params or None)
+
+    def create_mcp_server(self, body: Mapping[str, Any] | None = None) -> Any:
+        """``POST /api/v1/admin/mcp-servers``."""
+        return self.post("/api/v1/admin/mcp-servers", body)
+
+    def update_mcp_server(self, server_id: str, body: Mapping[str, Any] | None = None) -> Any:
+        """``PUT /api/v1/admin/mcp-servers/{server_id}``."""
+        return self.put(f"/api/v1/admin/mcp-servers/{_q(server_id)}", body or {})
+
+    def delete_mcp_server(self, server_id: str) -> Any:
+        """``DELETE /api/v1/admin/mcp-servers/{server_id}``."""
+        return self.delete(f"/api/v1/admin/mcp-servers/{_q(server_id)}")
+
+    def connect_mcp_server(self, server_id: str, body: Mapping[str, Any] | None = None) -> Any:
+        """``POST /api/v1/admin/mcp-servers/{server_id}/connect``."""
+        return self.post(f"/api/v1/admin/mcp-servers/{_q(server_id)}/connect", body)
+
+    def disconnect_mcp_server(self, server_id: str, body: Mapping[str, Any] | None = None) -> Any:
+        """``POST /api/v1/admin/mcp-servers/{server_id}/disconnect``."""
+        return self.post(f"/api/v1/admin/mcp-servers/{_q(server_id)}/disconnect", body)
+
+    def discover_mcp_server(self, server_id: str, body: Mapping[str, Any] | None = None) -> Any:
+        """``POST /api/v1/admin/mcp-servers/{server_id}/discover``."""
+        return self.post(f"/api/v1/admin/mcp-servers/{_q(server_id)}/discover", body)
+
+    def set_mcp_tool_permissions(
+        self, server_id: str, body: Mapping[str, Any] | None = None
+    ) -> Any:
+        """``PATCH /api/v1/admin/mcp-servers/{server_id}/tool-permissions``."""
+        return self.patch(f"/api/v1/admin/mcp-servers/{_q(server_id)}/tool-permissions", body or {})
+
+    def set_mcp_resource_permissions(
+        self, server_id: str, body: Mapping[str, Any] | None = None
+    ) -> Any:
+        """``PATCH /api/v1/admin/mcp-servers/{server_id}/resource-permissions``."""
+        return self.patch(
+            f"/api/v1/admin/mcp-servers/{_q(server_id)}/resource-permissions", body or {}
+        )
+
+    def mcp_management_catalog(self, server_id: str, **params: Any) -> Any:
+        """``GET /api/v1/admin/mcp-servers/{server_id}/management-catalog``."""
+        return self.get(
+            f"/api/v1/admin/mcp-servers/{_q(server_id)}/management-catalog", params or None
+        )
+
+    def update_mcp_management_catalog(
+        self, server_id: str, body: Mapping[str, Any] | None = None
+    ) -> Any:
+        """``PUT /api/v1/admin/mcp-servers/{server_id}/management-catalog``."""
+        return self.put(f"/api/v1/admin/mcp-servers/{_q(server_id)}/management-catalog", body or {})
+
+    def mcp_scans(self, server_id: str, **params: Any) -> Any:
+        """``GET /api/v1/admin/mcp-servers/{server_id}/scans``."""
+        return self.get(f"/api/v1/admin/mcp-servers/{_q(server_id)}/scans", params or None)
+
+    def start_mcp_scan(self, server_id: str, body: Mapping[str, Any] | None = None) -> Any:
+        """``POST /api/v1/admin/mcp-servers/{server_id}/scans``."""
+        return self.post(f"/api/v1/admin/mcp-servers/{_q(server_id)}/scans", body)
+
+    def mcp_scan(self, scan_id: str, **params: Any) -> Any:
+        """``GET /api/v1/admin/mcp-scans/{scan_id}``."""
+        return self.get(f"/api/v1/admin/mcp-scans/{_q(scan_id)}", params or None)
+
+    def mcp_server_settings(self, **params: Any) -> Any:
+        """``GET /api/v1/admin/mcp-server-settings``."""
+        return self.get("/api/v1/admin/mcp-server-settings", params or None)
+
+    def update_mcp_server_settings(self, body: Mapping[str, Any] | None = None) -> Any:
+        """``PUT /api/v1/admin/mcp-server-settings``."""
+        return self.put("/api/v1/admin/mcp-server-settings", body or {})
+
+    def entra_obo_settings(self, **params: Any) -> Any:
+        """``GET /api/v1/admin/mcp-servers/entra-obo-settings``."""
+        return self.get("/api/v1/admin/mcp-servers/entra-obo-settings", params or None)
+
+    def update_entra_obo_settings(self, body: Mapping[str, Any] | None = None) -> Any:
+        """``PUT /api/v1/admin/mcp-servers/entra-obo-settings``."""
+        return self.put("/api/v1/admin/mcp-servers/entra-obo-settings", body or {})
+
+    def my_mcp_servers(self, **params: Any) -> Any:
+        """``GET /api/v1/me/mcp-servers``."""
+        return self.get("/api/v1/me/mcp-servers", params or None)
+
+    def my_mcp_server(self, server_id: str, **params: Any) -> Any:
+        """``GET /api/v1/me/mcp-servers/{server_id}``."""
+        return self.get(f"/api/v1/me/mcp-servers/{_q(server_id)}", params or None)
+
+    def my_mcp_server_options(self, **params: Any) -> Any:
+        """``GET /api/v1/me/mcp-servers/options``."""
+        return self.get("/api/v1/me/mcp-servers/options", params or None)
+
+    def connect_my_mcp_server(self, server_id: str, body: Mapping[str, Any] | None = None) -> Any:
+        """``POST /api/v1/me/mcp-servers/{server_id}/connect``."""
+        return self.post(f"/api/v1/me/mcp-servers/{_q(server_id)}/connect", body)
+
+    def disconnect_my_mcp_server(
+        self, server_id: str, body: Mapping[str, Any] | None = None
+    ) -> Any:
+        """``POST /api/v1/me/mcp-servers/{server_id}/disconnect``."""
+        return self.post(f"/api/v1/me/mcp-servers/{_q(server_id)}/disconnect", body)
+
+    def mcp_endpoints(self, *, ws_id: WsRef | None = None, **params: Any) -> Any:
+        """``GET /api/v1/admin/mcp-endpoints`` (with ``ws_id``: the workspace path)."""
+        base = self._scoped("", ws_id)
+        return self.get(f"{base}mcp-endpoints", params or None)
+
+    def mcp_endpoint(self, endpoint_id: str, *, ws_id: WsRef | None = None, **params: Any) -> Any:
+        """``GET /api/v1/admin/mcp-endpoints/{endpoint_id}``
+        With ``ws_id``: the workspace path."""
+        base = self._scoped("", ws_id)
+        return self.get(f"{base}mcp-endpoints/{_q(endpoint_id)}", params or None)
+
+    def create_mcp_endpoint(self, body: Mapping[str, Any] | None = None) -> Any:
+        """``POST /api/v1/admin/mcp-endpoints``."""
+        return self.post("/api/v1/admin/mcp-endpoints", body)
+
+    def update_mcp_endpoint(self, endpoint_id: str, body: Mapping[str, Any] | None = None) -> Any:
+        """``PUT /api/v1/admin/mcp-endpoints/{endpoint_id}``."""
+        return self.put(f"/api/v1/admin/mcp-endpoints/{_q(endpoint_id)}", body or {})
+
+    def delete_mcp_endpoint(self, endpoint_id: str) -> Any:
+        """``DELETE /api/v1/admin/mcp-endpoints/{endpoint_id}``."""
+        return self.delete(f"/api/v1/admin/mcp-endpoints/{_q(endpoint_id)}")
+
+    def set_mcp_endpoint_servers(
+        self, endpoint_id: str, body: Mapping[str, Any] | None = None
+    ) -> Any:
+        """``PUT /api/v1/admin/mcp-endpoints/{endpoint_id}/mcp-servers``."""
+        return self.put(f"/api/v1/admin/mcp-endpoints/{_q(endpoint_id)}/mcp-servers", body or {})
+
+    def create_mcp_oauth_client(
+        self, endpoint_id: str, body: Mapping[str, Any] | None = None
+    ) -> Any:
+        """``POST /api/v1/admin/mcp-endpoints/{endpoint_id}/oauth-clients``."""
+        return self.post(f"/api/v1/admin/mcp-endpoints/{_q(endpoint_id)}/oauth-clients", body)
+
+    def delete_mcp_oauth_client(self, endpoint_id: str, client_record_id: str) -> Any:
+        """``DELETE /api/v1/admin/mcp-endpoints/{endpoint_id}/oauth-clients/{client_record_id}``."""
+        return self.delete(
+            f"/api/v1/admin/mcp-endpoints/{_q(endpoint_id)}/oauth-clients/{_q(client_record_id)}"
+        )
+
+    def mcp_oauth_client(self, client_id: str, **params: Any) -> Any:
+        """``GET /api/v1/admin/mcp-endpoints/oauth-clients/{client_id}``."""
+        return self.get(
+            f"/api/v1/admin/mcp-endpoints/oauth-clients/{_q(client_id)}", params or None
+        )
+
+    def mcp_endpoint_server_options(self, **params: Any) -> Any:
+        """``GET /api/v1/admin/mcp-endpoints/mcp-servers``."""
+        return self.get("/api/v1/admin/mcp-endpoints/mcp-servers", params or None)
+
+    def mcp_endpoint_workspace_options(self, **params: Any) -> Any:
+        """``GET /api/v1/admin/mcp-endpoints/workspaces``."""
+        return self.get("/api/v1/admin/mcp-endpoints/workspaces", params or None)
+
+    def my_mcp_endpoints(self, **params: Any) -> Any:
+        """``GET /api/v1/me/mcp-endpoints``."""
+        return self.get("/api/v1/me/mcp-endpoints", params or None)
+
+    def my_mcp_endpoint(self, endpoint_id: str, **params: Any) -> Any:
+        """``GET /api/v1/me/mcp-endpoints/{endpoint_id}``."""
+        return self.get(f"/api/v1/me/mcp-endpoints/{_q(endpoint_id)}", params or None)
+
+    def my_mcp_oauth_client(self, client_id: str, **params: Any) -> Any:
+        """``GET /api/v1/me/mcp-endpoints/oauth-clients/{client_id}``."""
+        return self.get(f"/api/v1/me/mcp-endpoints/oauth-clients/{_q(client_id)}", params or None)
+
+    # -- agents and action (agent) policies -------------------------------------
+    def agents(self, *, ws_id: WsRef | None = None, **params: Any) -> Any:
+        """``GET /api/v1/admin/agents`` (with ``ws_id``: the workspace path)."""
+        base = self._scoped("", ws_id)
+        return self.get(f"{base}agents", params or None)
+
+    def agent(self, agent_id: str, *, ws_id: WsRef | None = None, **params: Any) -> Any:
+        """``GET /api/v1/admin/agents/{agent_id}`` (with ``ws_id``: the workspace path)."""
+        base = self._scoped("", ws_id)
+        return self.get(f"{base}agents/{_q(agent_id)}", params or None)
+
+    def create_agent(
+        self, body: Mapping[str, Any] | None = None, *, ws_id: WsRef | None = None
+    ) -> Any:
+        """``POST /api/v1/admin/agents`` (with ``ws_id``: the workspace path)."""
+        base = self._scoped("", ws_id)
+        return self.post(f"{base}agents", body)
+
+    def update_agent(
+        self, agent_id: str, body: Mapping[str, Any] | None = None, *, ws_id: WsRef | None = None
+    ) -> Any:
+        """``PUT /api/v1/admin/agents/{agent_id}`` (with ``ws_id``: the workspace path)."""
+        base = self._scoped("", ws_id)
+        return self.put(f"{base}agents/{_q(agent_id)}", body or {})
+
+    def delete_agent(self, agent_id: str, *, ws_id: WsRef | None = None) -> Any:
+        """``DELETE /api/v1/admin/agents/{agent_id}`` (with ``ws_id``: the workspace path)."""
+        base = self._scoped("", ws_id)
+        return self.delete(f"{base}agents/{_q(agent_id)}")
+
+    def agent_policy_options(self, *, ws_id: WsRef | None = None, **params: Any) -> Any:
+        """``GET /api/v1/admin/agents/agent-policies`` (with ``ws_id``: the workspace path)."""
+        base = self._scoped("", ws_id)
+        return self.get(f"{base}agents/agent-policies", params or None)
+
+    def agent_llm_policy_options(self, *, ws_id: WsRef | None = None, **params: Any) -> Any:
+        """``GET /api/v1/admin/agents/llm-policies`` (with ``ws_id``: the workspace path)."""
+        base = self._scoped("", ws_id)
+        return self.get(f"{base}agents/llm-policies", params or None)
+
+    def agent_endpoint_options(self, *, ws_id: WsRef | None = None, **params: Any) -> Any:
+        """``GET /api/v1/admin/agents/mcp-endpoints`` (with ``ws_id``: the workspace path)."""
+        base = self._scoped("", ws_id)
+        return self.get(f"{base}agents/mcp-endpoints", params or None)
+
+    def agent_server_options(self, *, ws_id: WsRef | None = None, **params: Any) -> Any:
+        """``GET /api/v1/admin/agents/mcp-servers`` (with ``ws_id``: the workspace path)."""
+        base = self._scoped("", ws_id)
+        return self.get(f"{base}agents/mcp-servers", params or None)
+
+    def agent_model_options(self, *, ws_id: WsRef | None = None, **params: Any) -> Any:
+        """``GET /api/v1/admin/agents/models`` (with ``ws_id``: the workspace path)."""
+        base = self._scoped("", ws_id)
+        return self.get(f"{base}agents/models", params or None)
+
+    def agent_workspace_options(self, *, ws_id: WsRef | None = None, **params: Any) -> Any:
+        """``GET /api/v1/admin/agents/workspaces`` (with ``ws_id``: the workspace path)."""
+        base = self._scoped("", ws_id)
+        return self.get(f"{base}agents/workspaces", params or None)
+
+    def agent_user_options(self, user_id: str, **params: Any) -> Any:
+        """``GET /api/v1/admin/agents/users/{user_id}``."""
+        return self.get(f"/api/v1/admin/agents/users/{_q(user_id)}", params or None)
+
+    def my_agents(self, **params: Any) -> Any:
+        """``GET /api/v1/me/agents``."""
+        return self.get("/api/v1/me/agents", params or None)
+
+    def my_agent(self, agent_id: str, **params: Any) -> Any:
+        """``GET /api/v1/me/agents/{agent_id}``."""
+        return self.get(f"/api/v1/me/agents/{_q(agent_id)}", params or None)
+
+    def create_my_agent(self, body: Mapping[str, Any] | None = None) -> Any:
+        """``POST /api/v1/me/agents``."""
+        return self.post("/api/v1/me/agents", body)
+
+    def update_my_agent(self, agent_id: str, body: Mapping[str, Any] | None = None) -> Any:
+        """``PUT /api/v1/me/agents/{agent_id}``."""
+        return self.put(f"/api/v1/me/agents/{_q(agent_id)}", body or {})
+
+    def delete_my_agent(self, agent_id: str) -> Any:
+        """``DELETE /api/v1/me/agents/{agent_id}``."""
+        return self.delete(f"/api/v1/me/agents/{_q(agent_id)}")
+
+    def my_agent_policy_options(self, **params: Any) -> Any:
+        """``GET /api/v1/me/agents/agent-policies``."""
+        return self.get("/api/v1/me/agents/agent-policies", params or None)
+
+    def my_agent_llm_policy_options(self, **params: Any) -> Any:
+        """``GET /api/v1/me/agents/llm-policies``."""
+        return self.get("/api/v1/me/agents/llm-policies", params or None)
+
+    def my_agent_endpoint_options(self, **params: Any) -> Any:
+        """``GET /api/v1/me/agents/mcp-endpoints``."""
+        return self.get("/api/v1/me/agents/mcp-endpoints", params or None)
+
+    def my_agent_server_options(self, **params: Any) -> Any:
+        """``GET /api/v1/me/agents/mcp-servers``."""
+        return self.get("/api/v1/me/agents/mcp-servers", params or None)
+
+    def my_agent_model_options(self, **params: Any) -> Any:
+        """``GET /api/v1/me/agents/models``."""
+        return self.get("/api/v1/me/agents/models", params or None)
+
+    def my_agent_workspace_options(self, **params: Any) -> Any:
+        """``GET /api/v1/me/agents/workspaces``."""
+        return self.get("/api/v1/me/agents/workspaces", params or None)
+
+    def agent_policies(self, *, ws_id: WsRef | None = None, **params: Any) -> Any:
+        """``GET /api/v1/admin/agent-policies`` (with ``ws_id``: the workspace path)."""
+        base = self._scoped("", ws_id)
+        return self.get(f"{base}agent-policies", params or None)
+
+    def agent_policy(self, policy_id: str, *, ws_id: WsRef | None = None, **params: Any) -> Any:
+        """``GET /api/v1/admin/agent-policies/{policy_id}`` (with ``ws_id``: the workspace path)."""
+        base = self._scoped("", ws_id)
+        return self.get(f"{base}agent-policies/{_q(policy_id)}", params or None)
+
+    def create_agent_policy(
+        self, body: Mapping[str, Any] | None = None, *, ws_id: WsRef | None = None
+    ) -> Any:
+        """``POST /api/v1/admin/agent-policies`` (with ``ws_id``: the workspace path)."""
+        base = self._scoped("", ws_id)
+        return self.post(f"{base}agent-policies", body)
+
+    def update_agent_policy(
+        self, policy_id: str, body: Mapping[str, Any] | None = None, *, ws_id: WsRef | None = None
+    ) -> Any:
+        """``PUT /api/v1/admin/agent-policies/{policy_id}`` (with ``ws_id``: the workspace path)."""
+        base = self._scoped("", ws_id)
+        return self.put(f"{base}agent-policies/{_q(policy_id)}", body or {})
+
+    def delete_agent_policy(self, policy_id: str, *, ws_id: WsRef | None = None) -> Any:
+        """``DELETE /api/v1/admin/agent-policies/{policy_id}``
+        With ``ws_id``: the workspace path."""
+        base = self._scoped("", ws_id)
+        return self.delete(f"{base}agent-policies/{_q(policy_id)}")
+
+    def action_policy_guardrail_options(self, *, ws_id: WsRef | None = None, **params: Any) -> Any:
+        """``GET /api/v1/admin/agent-policies/guardrails`` (with ``ws_id``: the workspace path)."""
+        base = self._scoped("", ws_id)
+        return self.get(f"{base}agent-policies/guardrails", params or None)
+
+    def action_policy_endpoint_options(self, *, ws_id: WsRef | None = None, **params: Any) -> Any:
+        """``GET /api/v1/admin/agent-policies/mcp-endpoints``
+        With ``ws_id``: the workspace path."""
+        base = self._scoped("", ws_id)
+        return self.get(f"{base}agent-policies/mcp-endpoints", params or None)
+
+    def action_policy_workspace_options(self, *, ws_id: WsRef | None = None, **params: Any) -> Any:
+        """``GET /api/v1/admin/agent-policies/workspaces`` (with ``ws_id``: the workspace path)."""
+        base = self._scoped("", ws_id)
+        return self.get(f"{base}agent-policies/workspaces", params or None)
+
+    def trajectories(self, *, ws_id: WsRef | None = None, **params: Any) -> Any:
+        """``GET /api/v1/admin/trajectories`` (with ``ws_id``: the workspace path)."""
+        base = self._scoped("", ws_id)
+        return self.get(f"{base}trajectories", params or None)
+
+    def trajectory(self, identity: str, *, ws_id: WsRef | None = None, **params: Any) -> Any:
+        """``GET /api/v1/admin/trajectories/{identity}`` (with ``ws_id``: the workspace path)."""
+        base = self._scoped("", ws_id)
+        return self.get(f"{base}trajectories/{_q(identity)}", params or None)
+
+    def trajectory_activity(self, *, ws_id: WsRef | None = None, **params: Any) -> Any:
+        """``GET /api/v1/admin/trajectories/activity/snapshot``
+        With ``ws_id``: the workspace path."""
+        base = self._scoped("", ws_id)
+        return self.get(f"{base}trajectories/activity/snapshot", params or None)
+
+    def trajectory_approvals(
+        self, identity: str, *, ws_id: WsRef | None = None, **params: Any
+    ) -> Any:
+        """``GET /api/v1/admin/trajectories/{identity}/approvals``
+        With ``ws_id``: the workspace path."""
+        base = self._scoped("", ws_id)
+        return self.get(f"{base}trajectories/{_q(identity)}/approvals", params or None)
+
+    def decide_trajectory_approvals(
+        self, identity: str, body: Mapping[str, Any] | None = None, *, ws_id: WsRef | None = None
+    ) -> Any:
+        """``POST /api/v1/admin/trajectories/{identity}/approvals/decisions``
+        With ``ws_id``: the workspace path."""
+        base = self._scoped("", ws_id)
+        return self.post(f"{base}trajectories/{_q(identity)}/approvals/decisions", body)
+
+    def trajectory_sessions(
+        self, identity: str, *, ws_id: WsRef | None = None, **params: Any
+    ) -> Any:
+        """``GET /api/v1/admin/trajectories/{identity}/sessions``
+        With ``ws_id``: the workspace path."""
+        base = self._scoped("", ws_id)
+        return self.get(f"{base}trajectories/{_q(identity)}/sessions", params or None)
+
+    def trajectory_session(
+        self, identity: str, session: str, *, ws_id: WsRef | None = None, **params: Any
+    ) -> Any:
+        """``GET /api/v1/admin/trajectories/{identity}/sessions/{session}``
+        With ``ws_id``: the workspace path."""
+        base = self._scoped("", ws_id)
+        return self.get(f"{base}trajectories/{_q(identity)}/sessions/{_q(session)}", params or None)
+
+    def aispm_posture(self, **params: Any) -> Any:
+        """``GET /api/v1/admin/aispm/posture``."""
+        return self.get("/api/v1/admin/aispm/posture", params or None)
+
+    def aispm_blocks(self, **params: Any) -> Any:
+        """``GET /api/v1/admin/aispm/blocks``."""
+        return self.get("/api/v1/admin/aispm/blocks", params or None)
+
+    def aispm_recent_traffic(self, **params: Any) -> Any:
+        """``GET /api/v1/admin/aispm/recent-traffic``."""
+        return self.get("/api/v1/admin/aispm/recent-traffic", params or None)
+
+    # -- logs, reporting and log forwarding -------------------------------------
+    def mcp_logs(self, *, ws_id: WsRef | None = None, **params: Any) -> Any:
+        """``GET /api/v1/admin/mcp-logs`` (with ``ws_id``: the workspace path)."""
+        base = self._scoped("", ws_id)
+        return self.get(f"{base}mcp-logs", params or None)
+
+    def mcp_log(self, uuid: str, *, ws_id: WsRef | None = None, **params: Any) -> Any:
+        """``GET /api/v1/admin/mcp-logs/{uuid}`` (with ``ws_id``: the workspace path)."""
+        base = self._scoped("", ws_id)
+        return self.get(f"{base}mcp-logs/{_q(uuid)}", params or None)
+
+    def mcp_log_filter_options(self, *, ws_id: WsRef | None = None, **params: Any) -> Any:
+        """``GET /api/v1/admin/mcp-logs/filter-options`` (with ``ws_id``: the workspace path)."""
+        base = self._scoped("", ws_id)
+        return self.get(f"{base}mcp-logs/filter-options", params or None)
+
+    def mcp_events(self, **params: Any) -> Any:
+        """``GET /api/v1/admin/mcp-observability/events``."""
+        return self.get("/api/v1/admin/mcp-observability/events", params or None)
+
+    def mcp_event_filter_options(self, **params: Any) -> Any:
+        """``GET /api/v1/admin/mcp-observability/filter-options``."""
+        return self.get("/api/v1/admin/mcp-observability/filter-options", params or None)
+
+    def mcp_summary(self, **params: Any) -> Any:
+        """``GET /api/v1/admin/mcp-observability/summary``."""
+        return self.get("/api/v1/admin/mcp-observability/summary", params or None)
+
+    def fabric_logs(self, **params: Any) -> Any:
+        """``GET /api/v1/admin/fabric-logs``."""
+        return self.get("/api/v1/admin/fabric-logs", params or None)
+
+    def fabric_log(self, uuid: str, **params: Any) -> Any:
+        """``GET /api/v1/admin/fabric-logs/{uuid}``."""
+        return self.get(f"/api/v1/admin/fabric-logs/{_q(uuid)}", params or None)
+
+    def fabric_log_filter_options(self, **params: Any) -> Any:
+        """``GET /api/v1/admin/fabric-logs/filter-options``."""
+        return self.get("/api/v1/admin/fabric-logs/filter-options", params or None)
+
+    def fabric_analytics(self, **params: Any) -> Any:
+        """``GET /api/v1/admin/fabric-analytics``."""
+        return self.get("/api/v1/admin/fabric-analytics", params or None)
+
+    def guardrail_scans(self, **params: Any) -> Any:
+        """``GET /api/v1/admin/usage/guardrail-scans``."""
+        return self.get("/api/v1/admin/usage/guardrail-scans", params or None)
+
+    def log_destinations(self, **params: Any) -> Any:
+        """``GET /api/v1/admin/logging/destinations``."""
+        return self.get("/api/v1/admin/logging/destinations", params or None)
+
+    def create_log_destination(self, body: Mapping[str, Any] | None = None) -> Any:
+        """``POST /api/v1/admin/logging/destinations``."""
+        return self.post("/api/v1/admin/logging/destinations", body)
+
+    def update_log_destination(
+        self, destination_id: str, body: Mapping[str, Any] | None = None
+    ) -> Any:
+        """``PUT /api/v1/admin/logging/destinations/{destination_id}``."""
+        return self.put(f"/api/v1/admin/logging/destinations/{_q(destination_id)}", body or {})
+
+    def delete_log_destinations(self, body: Mapping[str, Any] | None = None) -> Any:
+        """``POST /api/v1/admin/logging/destinations/bulk-delete``."""
+        return self.post("/api/v1/admin/logging/destinations/bulk-delete", body)
+
+    # -- fortigate connectors, icap and devices ---------------------------------
+    def icap_settings(self, **params: Any) -> Any:
+        """``GET /api/v1/admin/icap/settings``."""
+        return self.get("/api/v1/admin/icap/settings", params or None)
+
+    def update_icap_settings(self, body: Mapping[str, Any] | None = None) -> Any:
+        """``PUT /api/v1/admin/icap/settings``."""
+        return self.put("/api/v1/admin/icap/settings", body or {})
+
+    def icap_fortigates(self, **params: Any) -> Any:
+        """``GET /api/v1/admin/icap/fortigates``."""
+        return self.get("/api/v1/admin/icap/fortigates", params or None)
+
+    def connector_devices(self, **params: Any) -> Any:
+        """``GET /api/v1/admin/connectors/devices``."""
+        return self.get("/api/v1/admin/connectors/devices", params or None)
+
+    def update_connector_device(self, device_id: str, body: Mapping[str, Any] | None = None) -> Any:
+        """``PATCH /api/v1/admin/connectors/devices/{device_id}``."""
+        return self.patch(f"/api/v1/admin/connectors/devices/{_q(device_id)}", body or {})
+
+    def connector_plugins(self, **params: Any) -> Any:
+        """``GET /api/v1/admin/connectors/plugins``."""
+        return self.get("/api/v1/admin/connectors/plugins", params or None)
+
+    def update_connector_plugin(self, plugin_id: str, body: Mapping[str, Any] | None = None) -> Any:
+        """``PATCH /api/v1/admin/connectors/plugins/{plugin_id}``."""
+        return self.patch(f"/api/v1/admin/connectors/plugins/{_q(plugin_id)}", body or {})
+
+    def generate_connector_plugin(
+        self, plugin_id: str, body: Mapping[str, Any] | None = None
+    ) -> Any:
+        """``POST /api/v1/admin/connectors/plugins/{plugin_id}/generate``."""
+        return self.post(f"/api/v1/admin/connectors/plugins/{_q(plugin_id)}/generate", body)
+
+    def connector_auth_sessions(self, **params: Any) -> Any:
+        """``GET /api/v1/admin/connectors/plugins/auth-sessions``."""
+        return self.get("/api/v1/admin/connectors/plugins/auth-sessions", params or None)
+
+    def connector_applications(self, **params: Any) -> Any:
+        """``GET /api/v1/admin/connectors/applications``."""
+        return self.get("/api/v1/admin/connectors/applications", params or None)
+
+    def create_connector_application(self, body: Mapping[str, Any] | None = None) -> Any:
+        """``POST /api/v1/admin/connectors/applications``."""
+        return self.post("/api/v1/admin/connectors/applications", body)
+
+    def update_connector_application(
+        self, application_id: str, body: Mapping[str, Any] | None = None
+    ) -> Any:
+        """``PATCH /api/v1/admin/connectors/applications/{application_id}``."""
+        return self.patch(f"/api/v1/admin/connectors/applications/{_q(application_id)}", body or {})
+
+    def delete_connector_applications(self, body: Mapping[str, Any] | None = None) -> Any:
+        """``POST /api/v1/admin/connectors/applications/bulk-delete``."""
+        return self.post("/api/v1/admin/connectors/applications/bulk-delete", body)
+
+    def device(self, device_id: str, **params: Any) -> Any:
+        """``GET /api/v1/admin/devices/{device_id}``."""
+        return self.get(f"/api/v1/admin/devices/{_q(device_id)}", params or None)
+
+    def update_device(self, device_id: str, body: Mapping[str, Any] | None = None) -> Any:
+        """``PATCH /api/v1/admin/devices/{device_id}``."""
+        return self.patch(f"/api/v1/admin/devices/{_q(device_id)}", body or {})
+
+    def device_policy(self, **params: Any) -> Any:
+        """``GET /api/v1/admin/devices/policy``."""
+        return self.get("/api/v1/admin/devices/policy", params or None)
+
+    def update_device_policy(self, body: Mapping[str, Any] | None = None) -> Any:
+        """``PUT /api/v1/admin/devices/policy``."""
+        return self.put("/api/v1/admin/devices/policy", body or {})
+
+    def device_deployment(self, **params: Any) -> Any:
+        """``GET /api/v1/admin/devices/deployment``."""
+        return self.get("/api/v1/admin/devices/deployment", params or None)
+
+    def device_plugin(self, **params: Any) -> Any:
+        """``GET /api/v1/admin/devices/plugin``."""
+        return self.get("/api/v1/admin/devices/plugin", params or None)
+
+    def update_device_plugin(self, body: Mapping[str, Any] | None = None) -> Any:
+        """``PATCH /api/v1/admin/devices/plugin``."""
+        return self.patch("/api/v1/admin/devices/plugin", body or {})
+
+    def configure_device_plugin(self, body: Mapping[str, Any] | None = None) -> Any:
+        """``POST /api/v1/admin/devices/plugin/configure``."""
+        return self.post("/api/v1/admin/devices/plugin/configure", body)
+
+    def device_enrollment_code(self, body: Mapping[str, Any] | None = None) -> Any:
+        """``POST /api/v1/admin/devices/plugin/enrollment-code``."""
+        return self.post("/api/v1/admin/devices/plugin/enrollment-code", body)
+
+    def upload_device_build(self, body: Mapping[str, Any] | None = None) -> Any:
+        """``POST /api/v1/admin/devices/builds``."""
+        return self.post("/api/v1/admin/devices/builds", body)
+
+    def delete_device_build(self, platform: str) -> Any:
+        """``DELETE /api/v1/admin/devices/builds/{platform}``."""
+        return self.delete(f"/api/v1/admin/devices/builds/{_q(platform)}")
+
+    # -- organization-wide reads ------------------------------------------------
+    def org_workspace(self, ws_id: WsRef, **params: Any) -> Any:
+        """``GET /api/v1/admin/workspaces/{ws}``."""
+        return self.get(f"/api/v1/admin/workspaces/{self._ws(ws_id)}", params or None)
+
+    def org_workspace_members(self, ws_id: WsRef, **params: Any) -> Any:
+        """``GET /api/v1/admin/workspaces/{ws}/members``."""
+        return self.get(f"/api/v1/admin/workspaces/{self._ws(ws_id)}/members", params or None)
+
+    # -- workspace permission profiles ------------------------------------------
+    def workspace_permission_profiles(self, ws_id: WsRef, **params: Any) -> Any:
+        """``GET /api/v1/workspaces/{ws}/permission-profiles``."""
+        return self.get(f"/api/v1/workspaces/{self._ws(ws_id)}/permission-profiles", params or None)
+
+    def workspace_permission_profile(self, ws_id: WsRef, profile_id: str, **params: Any) -> Any:
+        """``GET /api/v1/workspaces/{ws}/permission-profiles/{profile_id}``."""
+        return self.get(
+            f"/api/v1/workspaces/{self._ws(ws_id)}/permission-profiles/{_q(profile_id)}",
+            params or None,
+        )
+
+    def create_workspace_permission_profile(
+        self, ws_id: WsRef, body: Mapping[str, Any] | None = None
+    ) -> Any:
+        """``POST /api/v1/workspaces/{ws}/permission-profiles``."""
+        return self.post(f"/api/v1/workspaces/{self._ws(ws_id)}/permission-profiles", body)
+
+    def update_workspace_permission_profile(
+        self, ws_id: WsRef, profile_id: str, body: Mapping[str, Any] | None = None
+    ) -> Any:
+        """``PUT /api/v1/workspaces/{ws}/permission-profiles/{profile_id}``."""
+        return self.put(
+            f"/api/v1/workspaces/{self._ws(ws_id)}/permission-profiles/{_q(profile_id)}", body or {}
+        )
+
+    def delete_workspace_permission_profile(self, ws_id: WsRef, profile_id: str) -> Any:
+        """``DELETE /api/v1/workspaces/{ws}/permission-profiles/{profile_id}``."""
+        return self.delete(
+            f"/api/v1/workspaces/{self._ws(ws_id)}/permission-profiles/{_q(profile_id)}"
+        )
+
+    def workspace_permission_profile_holders(
+        self, ws_id: WsRef, profile_id: str, **params: Any
+    ) -> Any:
+        """``GET /api/v1/workspaces/{ws}/permission-profiles/{profile_id}/holders``."""
+        return self.get(
+            f"/api/v1/workspaces/{self._ws(ws_id)}/permission-profiles/{_q(profile_id)}/holders",
+            params or None,
+        )
 
 
 def _default_ws_id(fn: Any) -> Any:
