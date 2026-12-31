@@ -1910,7 +1910,6 @@ class FortiAIGate:
                 {"workspaceId": self.resolve_workspace(ws_id), "profileId": profile_id}
             ]
         path = "/api/v1/admin/user-invitations"
-        # pyfsr-gap: FortiAIGate appliance, not FortiSOAR
         return cast(Invitation, self.post(path, body))
 
     def invitations(self) -> list[Invitation]:
@@ -2061,7 +2060,7 @@ class FortiAIGate:
         wid = self.resolve_workspace(ws_id)
         path = f"/api/v1/admin/workspaces/{_q(wid)}"
         try:
-            self.delete(path)  # pyfsr-gap: FortiAIGate appliance, not FortiSOAR
+            self.delete(path)
         except Conflict:
             if not delete_projects:
                 raise
@@ -2084,7 +2083,6 @@ class FortiAIGate:
         ids. The org-level list (``/api/v1/admin/permission-profiles``) holds
         only the organization-scope profiles."""
         path = f"/api/v1/admin/workspaces/{self._ws(ws_id)}/permission-profiles"
-        # pyfsr-gap: FortiAIGate appliance, not FortiSOAR
         return cast("list[PermissionProfile]", self._list(path))
 
     def projects(self, ws_id: WsRef) -> list[Project]:
@@ -2092,7 +2090,6 @@ class FortiAIGate:
         read; the org-admin list is not wrapped). Virtual keys may carry one
         (a key record's ``project``)."""
         path = f"/api/v1/workspaces/{self._ws(ws_id)}/projects"
-        # pyfsr-gap: FortiAIGate appliance, not FortiSOAR
         return cast("list[Project]", self._list(path))
 
     def delete_project(self, ws_id: WsRef, project: Ref) -> None:
@@ -2100,7 +2097,6 @@ class FortiAIGate:
         answers ``Conflict`` while projects remain."""
         pid = _q(self._project_id(project, ws_id))
         path = f"/api/v1/workspaces/{self._ws(ws_id)}/projects/{pid}"
-        # pyfsr-gap: FortiAIGate appliance, not FortiSOAR
         self.delete(path)
 
     def _project_id(self, project: Ref, ws_id: WsRef) -> str:
@@ -3772,9 +3768,11 @@ class FortiAIGate:
         """``PUT /api/v1/admin/deployment``."""
         return self.put("/api/v1/admin/deployment", body or {})
 
-    def delete_license(self, serial_number: str) -> Any:
+    def delete_license(self, serial_number: str, **params: Any) -> Any:
         """``DELETE /api/v1/admin/licenses/{serial_number}``."""
-        return self.delete(f"/api/v1/admin/licenses/{_q(serial_number)}")
+        return self.request(
+            "DELETE", f"/api/v1/admin/licenses/{_q(serial_number)}", None, params or None
+        )
 
     def setup_status(self, **params: Any) -> Any:
         """``GET /api/v1/setup-status``."""
@@ -3788,9 +3786,9 @@ class FortiAIGate:
         """``GET /api/v1/branding``."""
         return self.get("/api/v1/branding", params or None)
 
-    def delete_branding(self, slot: str) -> Any:
+    def delete_branding(self, slot: str, **params: Any) -> Any:
         """``DELETE /api/v1/branding/{slot}``."""
-        return self.delete(f"/api/v1/branding/{_q(slot)}")
+        return self.request("DELETE", f"/api/v1/branding/{_q(slot)}", None, params or None)
 
     def auth_config(self, **params: Any) -> Any:
         """``GET /api/v1/auth/config``."""
@@ -3817,9 +3815,9 @@ class FortiAIGate:
         """``POST /api/v1/me/password/strength``."""
         return self.post("/api/v1/me/password/strength", body)
 
-    def delete_avatar(self, body: Mapping[str, Any] | None = None) -> Any:
+    def delete_avatar(self, body: Mapping[str, Any] | None = None, **params: Any) -> Any:
         """``DELETE /api/v1/me/avatar``."""
-        return self.request("DELETE", "/api/v1/me/avatar", body)
+        return self.request("DELETE", "/api/v1/me/avatar", body, params or None)
 
     def revoke_session(self, family_id: str, body: Mapping[str, Any] | None = None) -> Any:
         """``POST /api/v1/me/auth/frontend-sessions/{family_id}/revoke``."""
@@ -3994,10 +3992,13 @@ class FortiAIGate:
             params or None,
         )
 
-    def cancel_test_signin(self, provider_id: str, test_id: str) -> Any:
+    def cancel_test_signin(self, provider_id: str, test_id: str, **params: Any) -> Any:
         """``DELETE /api/v1/admin/authentication/providers/{provider_id}/test-sign-in/{test_id}``"""
-        return self.delete(
-            f"/api/v1/admin/authentication/providers/{_q(provider_id)}/test-sign-in/{_q(test_id)}"
+        return self.request(
+            "DELETE",
+            f"/api/v1/admin/authentication/providers/{_q(provider_id)}/test-sign-in/{_q(test_id)}",
+            None,
+            params or None,
         )
 
     # -- roles, access profiles, permission profiles and api tokens -------------
@@ -4017,9 +4018,9 @@ class FortiAIGate:
         """``PUT /api/v1/admin/roles/{role_id}``."""
         return self.put(f"/api/v1/admin/roles/{_q(role_id)}", body or {})
 
-    def delete_role(self, role_id: str) -> Any:
+    def delete_role(self, role_id: str, **params: Any) -> Any:
         """``DELETE /api/v1/admin/roles/{role_id}``."""
-        return self.delete(f"/api/v1/admin/roles/{_q(role_id)}")
+        return self.request("DELETE", f"/api/v1/admin/roles/{_q(role_id)}", None, params or None)
 
     def role_impact(self, role_id: str, body: Mapping[str, Any] | None = None) -> Any:
         """``POST /api/v1/admin/roles/{role_id}/impact``."""
@@ -4045,9 +4046,11 @@ class FortiAIGate:
         """``PUT /api/v1/admin/access-profiles/{profile_id}``."""
         return self.put(f"/api/v1/admin/access-profiles/{_q(profile_id)}", body or {})
 
-    def delete_access_profile(self, profile_id: str) -> Any:
+    def delete_access_profile(self, profile_id: str, **params: Any) -> Any:
         """``DELETE /api/v1/admin/access-profiles/{profile_id}``."""
-        return self.delete(f"/api/v1/admin/access-profiles/{_q(profile_id)}")
+        return self.request(
+            "DELETE", f"/api/v1/admin/access-profiles/{_q(profile_id)}", None, params or None
+        )
 
     def duplicate_access_profile(
         self, profile_id: str, body: Mapping[str, Any] | None = None
@@ -4081,9 +4084,11 @@ class FortiAIGate:
         """``PUT /api/v1/admin/permission-profiles/{profile_id}``."""
         return self.put(f"/api/v1/admin/permission-profiles/{_q(profile_id)}", body or {})
 
-    def delete_org_permission_profile(self, profile_id: str) -> Any:
+    def delete_org_permission_profile(self, profile_id: str, **params: Any) -> Any:
         """``DELETE /api/v1/admin/permission-profiles/{profile_id}``."""
-        return self.delete(f"/api/v1/admin/permission-profiles/{_q(profile_id)}")
+        return self.request(
+            "DELETE", f"/api/v1/admin/permission-profiles/{_q(profile_id)}", None, params or None
+        )
 
     def org_permission_profile_holders(self, profile_id: str, **params: Any) -> Any:
         """``GET /api/v1/admin/permission-profiles/{profile_id}/holders``."""
@@ -4109,9 +4114,11 @@ class FortiAIGate:
         """``PATCH /api/v1/admin/access-tokens/{token_id}``."""
         return self.patch(f"/api/v1/admin/access-tokens/{_q(token_id)}", body or {})
 
-    def delete_access_token(self, token_id: str) -> Any:
+    def delete_access_token(self, token_id: str, **params: Any) -> Any:
         """``DELETE /api/v1/admin/access-tokens/{token_id}``."""
-        return self.delete(f"/api/v1/admin/access-tokens/{_q(token_id)}")
+        return self.request(
+            "DELETE", f"/api/v1/admin/access-tokens/{_q(token_id)}", None, params or None
+        )
 
     def regenerate_access_token(self, token_id: str, body: Mapping[str, Any] | None = None) -> Any:
         """``POST /api/v1/admin/access-tokens/{token_id}/regenerate``."""
@@ -4138,9 +4145,14 @@ class FortiAIGate:
         """``POST /api/v1/workspaces/{ws}/members``."""
         return self.post(f"/api/v1/workspaces/{self._ws(ws_id)}/members", body)
 
-    def remove_workspace_member(self, ws_id: WsRef, member_id: str) -> Any:
+    def remove_workspace_member(self, ws_id: WsRef, member_id: str, **params: Any) -> Any:
         """``DELETE /api/v1/workspaces/{ws}/members/{member_id}``."""
-        return self.delete(f"/api/v1/workspaces/{self._ws(ws_id)}/members/{_q(member_id)}")
+        return self.request(
+            "DELETE",
+            f"/api/v1/workspaces/{self._ws(ws_id)}/members/{_q(member_id)}",
+            None,
+            params or None,
+        )
 
     def set_member_permission_profile(
         self, ws_id: WsRef, user_id: str, body: Mapping[str, Any] | None = None
@@ -4203,9 +4215,11 @@ class FortiAIGate:
         """``PUT /api/v1/admin/projects/{project_id}``."""
         return self.put(f"/api/v1/admin/projects/{_q(project_id)}", body or {})
 
-    def delete_org_project(self, project_id: str) -> Any:
+    def delete_org_project(self, project_id: str, **params: Any) -> Any:
         """``DELETE /api/v1/admin/projects/{project_id}``."""
-        return self.delete(f"/api/v1/admin/projects/{_q(project_id)}")
+        return self.request(
+            "DELETE", f"/api/v1/admin/projects/{_q(project_id)}", None, params or None
+        )
 
     def project_llm_policies(self, **params: Any) -> Any:
         """``GET /api/v1/admin/projects/llm-policies``."""
@@ -4224,9 +4238,11 @@ class FortiAIGate:
         """``PUT /api/v1/admin/ai-providers/{provider_id}``."""
         return self.put(f"/api/v1/admin/ai-providers/{_q(provider_id)}", body or {})
 
-    def delete_ai_provider(self, provider_id: str) -> Any:
+    def delete_ai_provider(self, provider_id: str, **params: Any) -> Any:
         """``DELETE /api/v1/admin/ai-providers/{provider_id}``."""
-        return self.delete(f"/api/v1/admin/ai-providers/{_q(provider_id)}")
+        return self.request(
+            "DELETE", f"/api/v1/admin/ai-providers/{_q(provider_id)}", None, params or None
+        )
 
     def test_ai_provider(self, body: Mapping[str, Any] | None = None) -> Any:
         """``POST /api/v1/admin/ai-providers/connectivity-tests``."""
@@ -4265,9 +4281,9 @@ class FortiAIGate:
         """``PUT /api/v1/model-groups/{group_id}``."""
         return self.put(f"/api/v1/model-groups/{_q(group_id)}", body or {})
 
-    def delete_model_groups(self, body: Mapping[str, Any] | None = None) -> Any:
+    def delete_model_groups(self, body: Mapping[str, Any] | None = None, **params: Any) -> Any:
         """``DELETE /api/v1/model-groups``."""
-        return self.request("DELETE", "/api/v1/model-groups", body)
+        return self.request("DELETE", "/api/v1/model-groups", body, params or None)
 
     def model_group_impact(self, group_id: str, **params: Any) -> Any:
         """``GET /api/v1/model-groups/{group_id}/impact``."""
@@ -4291,9 +4307,9 @@ class FortiAIGate:
         """``PUT /api/v1/model-fallbacks/{rule_id}``."""
         return self.put(f"/api/v1/model-fallbacks/{_q(rule_id)}", body or {})
 
-    def delete_model_fallbacks(self, body: Mapping[str, Any] | None = None) -> Any:
+    def delete_model_fallbacks(self, body: Mapping[str, Any] | None = None, **params: Any) -> Any:
         """``DELETE /api/v1/model-fallbacks``."""
-        return self.request("DELETE", "/api/v1/model-fallbacks", body)
+        return self.request("DELETE", "/api/v1/model-fallbacks", body, params or None)
 
     def global_margin(self, **params: Any) -> Any:
         """``GET /api/v1/admin/pricing/global-margin``."""
@@ -4303,9 +4319,9 @@ class FortiAIGate:
         """``PUT /api/v1/admin/pricing/global-margin``."""
         return self.put("/api/v1/admin/pricing/global-margin", body or {})
 
-    def delete_global_margin(self, body: Mapping[str, Any] | None = None) -> Any:
+    def delete_global_margin(self, body: Mapping[str, Any] | None = None, **params: Any) -> Any:
         """``DELETE /api/v1/admin/pricing/global-margin``."""
-        return self.request("DELETE", "/api/v1/admin/pricing/global-margin", body)
+        return self.request("DELETE", "/api/v1/admin/pricing/global-margin", body, params or None)
 
     def provider_discounts(self, **params: Any) -> Any:
         """``GET /api/v1/admin/pricing/provider-discounts``."""
@@ -4315,9 +4331,14 @@ class FortiAIGate:
         """``PUT /api/v1/admin/pricing/provider-discounts/{provider_id}``."""
         return self.put(f"/api/v1/admin/pricing/provider-discounts/{_q(provider_id)}", body or {})
 
-    def delete_provider_discount(self, provider_id: str) -> Any:
+    def delete_provider_discount(self, provider_id: str, **params: Any) -> Any:
         """``DELETE /api/v1/admin/pricing/provider-discounts/{provider_id}``."""
-        return self.delete(f"/api/v1/admin/pricing/provider-discounts/{_q(provider_id)}")
+        return self.request(
+            "DELETE",
+            f"/api/v1/admin/pricing/provider-discounts/{_q(provider_id)}",
+            None,
+            params or None,
+        )
 
     def provider_margins(self, **params: Any) -> Any:
         """``GET /api/v1/admin/pricing/provider-margins``."""
@@ -4327,9 +4348,14 @@ class FortiAIGate:
         """``PUT /api/v1/admin/pricing/provider-margins/{provider_id}``."""
         return self.put(f"/api/v1/admin/pricing/provider-margins/{_q(provider_id)}", body or {})
 
-    def delete_provider_margin(self, provider_id: str) -> Any:
+    def delete_provider_margin(self, provider_id: str, **params: Any) -> Any:
         """``DELETE /api/v1/admin/pricing/provider-margins/{provider_id}``."""
-        return self.delete(f"/api/v1/admin/pricing/provider-margins/{_q(provider_id)}")
+        return self.request(
+            "DELETE",
+            f"/api/v1/admin/pricing/provider-margins/{_q(provider_id)}",
+            None,
+            params or None,
+        )
 
     def pricing_source(self, **params: Any) -> Any:
         """``GET /api/v1/admin/pricing/source``."""
@@ -4351,9 +4377,11 @@ class FortiAIGate:
         """``PUT /api/v1/admin/passthrough-routes/{route_id}``."""
         return self.put(f"/api/v1/admin/passthrough-routes/{_q(route_id)}", body or {})
 
-    def delete_passthrough_route(self, route_id: str) -> Any:
+    def delete_passthrough_route(self, route_id: str, **params: Any) -> Any:
         """``DELETE /api/v1/admin/passthrough-routes/{route_id}``."""
-        return self.delete(f"/api/v1/admin/passthrough-routes/{_q(route_id)}")
+        return self.request(
+            "DELETE", f"/api/v1/admin/passthrough-routes/{_q(route_id)}", None, params or None
+        )
 
     # -- detectors, guardrails and policies -------------------------------------
     def get_detector(self, detector_uuid: str, *, ws_id: WsRef | None = None, **params: Any) -> Any:
@@ -4437,11 +4465,11 @@ class FortiAIGate:
         return self.get(f"{base}virtual-keys/{_q(key_id)}/secret", params or None)
 
     def delete_virtual_keys(
-        self, body: Mapping[str, Any] | None = None, *, ws_id: WsRef | None = None
+        self, body: Mapping[str, Any] | None = None, *, ws_id: WsRef | None = None, **params: Any
     ) -> Any:
         """``DELETE /api/v1/admin/virtual-keys`` (with ``ws_id``: the workspace path)."""
         base = self._scoped("", ws_id)
-        return self.request("DELETE", f"{base}virtual-keys", body)
+        return self.request("DELETE", f"{base}virtual-keys", body, params or None)
 
     def key_llm_policies(self, *, ws_id: WsRef | None = None, **params: Any) -> Any:
         """``GET /api/v1/admin/virtual-keys/llm-policies`` (with ``ws_id``: the workspace path)."""
@@ -4500,13 +4528,13 @@ class FortiAIGate:
         """``POST /api/v1/me/virtual-keys/{key_id}/revoke``."""
         return self.post(f"/api/v1/me/virtual-keys/{_q(key_id)}/revoke", body)
 
-    def delete_my_virtual_key(self, key_id: str) -> Any:
+    def delete_my_virtual_key(self, key_id: str, **params: Any) -> Any:
         """``DELETE /api/v1/me/virtual-keys/{key_id}``."""
-        return self.delete(f"/api/v1/me/virtual-keys/{_q(key_id)}")
+        return self.request("DELETE", f"/api/v1/me/virtual-keys/{_q(key_id)}", None, params or None)
 
-    def delete_my_virtual_keys(self, body: Mapping[str, Any] | None = None) -> Any:
+    def delete_my_virtual_keys(self, body: Mapping[str, Any] | None = None, **params: Any) -> Any:
         """``DELETE /api/v1/me/virtual-keys``."""
-        return self.request("DELETE", "/api/v1/me/virtual-keys", body)
+        return self.request("DELETE", "/api/v1/me/virtual-keys", body, params or None)
 
     def my_key_llm_policies(self, **params: Any) -> Any:
         """``GET /api/v1/me/virtual-keys/llm-policies``."""
@@ -4540,9 +4568,11 @@ class FortiAIGate:
         """``PUT /api/v1/admin/mcp-servers/{server_id}``."""
         return self.put(f"/api/v1/admin/mcp-servers/{_q(server_id)}", body or {})
 
-    def delete_mcp_server(self, server_id: str) -> Any:
+    def delete_mcp_server(self, server_id: str, **params: Any) -> Any:
         """``DELETE /api/v1/admin/mcp-servers/{server_id}``."""
-        return self.delete(f"/api/v1/admin/mcp-servers/{_q(server_id)}")
+        return self.request(
+            "DELETE", f"/api/v1/admin/mcp-servers/{_q(server_id)}", None, params or None
+        )
 
     def connect_mcp_server(self, server_id: str, body: Mapping[str, Any] | None = None) -> Any:
         """``POST /api/v1/admin/mcp-servers/{server_id}/connect``."""
@@ -4651,9 +4681,11 @@ class FortiAIGate:
         """``PUT /api/v1/admin/mcp-endpoints/{endpoint_id}``."""
         return self.put(f"/api/v1/admin/mcp-endpoints/{_q(endpoint_id)}", body or {})
 
-    def delete_mcp_endpoint(self, endpoint_id: str) -> Any:
+    def delete_mcp_endpoint(self, endpoint_id: str, **params: Any) -> Any:
         """``DELETE /api/v1/admin/mcp-endpoints/{endpoint_id}``."""
-        return self.delete(f"/api/v1/admin/mcp-endpoints/{_q(endpoint_id)}")
+        return self.request(
+            "DELETE", f"/api/v1/admin/mcp-endpoints/{_q(endpoint_id)}", None, params or None
+        )
 
     def set_mcp_endpoint_servers(
         self, endpoint_id: str, body: Mapping[str, Any] | None = None
@@ -4667,10 +4699,15 @@ class FortiAIGate:
         """``POST /api/v1/admin/mcp-endpoints/{endpoint_id}/oauth-clients``."""
         return self.post(f"/api/v1/admin/mcp-endpoints/{_q(endpoint_id)}/oauth-clients", body)
 
-    def delete_mcp_oauth_client(self, endpoint_id: str, client_record_id: str) -> Any:
+    def delete_mcp_oauth_client(
+        self, endpoint_id: str, client_record_id: str, **params: Any
+    ) -> Any:
         """``DELETE /api/v1/admin/mcp-endpoints/{endpoint_id}/oauth-clients/{client_record_id}``."""
-        return self.delete(
-            f"/api/v1/admin/mcp-endpoints/{_q(endpoint_id)}/oauth-clients/{_q(client_record_id)}"
+        return self.request(
+            "DELETE",
+            f"/api/v1/admin/mcp-endpoints/{_q(endpoint_id)}/oauth-clients/{_q(client_record_id)}",
+            None,
+            params or None,
         )
 
     def mcp_oauth_client(self, client_id: str, **params: Any) -> Any:
@@ -4724,10 +4761,10 @@ class FortiAIGate:
         base = self._scoped("", ws_id)
         return self.put(f"{base}agents/{_q(agent_id)}", body or {})
 
-    def delete_agent(self, agent_id: str, *, ws_id: WsRef | None = None) -> Any:
+    def delete_agent(self, agent_id: str, *, ws_id: WsRef | None = None, **params: Any) -> Any:
         """``DELETE /api/v1/admin/agents/{agent_id}`` (with ``ws_id``: the workspace path)."""
         base = self._scoped("", ws_id)
-        return self.delete(f"{base}agents/{_q(agent_id)}")
+        return self.request("DELETE", f"{base}agents/{_q(agent_id)}", None, params or None)
 
     def agent_policy_options(self, *, ws_id: WsRef | None = None, **params: Any) -> Any:
         """``GET /api/v1/admin/agents/agent-policies`` (with ``ws_id``: the workspace path)."""
@@ -4779,9 +4816,9 @@ class FortiAIGate:
         """``PUT /api/v1/me/agents/{agent_id}``."""
         return self.put(f"/api/v1/me/agents/{_q(agent_id)}", body or {})
 
-    def delete_my_agent(self, agent_id: str) -> Any:
+    def delete_my_agent(self, agent_id: str, **params: Any) -> Any:
         """``DELETE /api/v1/me/agents/{agent_id}``."""
-        return self.delete(f"/api/v1/me/agents/{_q(agent_id)}")
+        return self.request("DELETE", f"/api/v1/me/agents/{_q(agent_id)}", None, params or None)
 
     def my_agent_policy_options(self, **params: Any) -> Any:
         """``GET /api/v1/me/agents/agent-policies``."""
@@ -4831,11 +4868,13 @@ class FortiAIGate:
         base = self._scoped("", ws_id)
         return self.put(f"{base}agent-policies/{_q(policy_id)}", body or {})
 
-    def delete_agent_policy(self, policy_id: str, *, ws_id: WsRef | None = None) -> Any:
+    def delete_agent_policy(
+        self, policy_id: str, *, ws_id: WsRef | None = None, **params: Any
+    ) -> Any:
         """``DELETE /api/v1/admin/agent-policies/{policy_id}``
         With ``ws_id``: the workspace path."""
         base = self._scoped("", ws_id)
-        return self.delete(f"{base}agent-policies/{_q(policy_id)}")
+        return self.request("DELETE", f"{base}agent-policies/{_q(policy_id)}", None, params or None)
 
     def action_policy_guardrail_options(self, *, ws_id: WsRef | None = None, **params: Any) -> Any:
         """``GET /api/v1/admin/agent-policies/guardrails`` (with ``ws_id``: the workspace path)."""
@@ -5066,9 +5105,11 @@ class FortiAIGate:
         """``POST /api/v1/admin/devices/plugin/enrollment-code``."""
         return self.post("/api/v1/admin/devices/plugin/enrollment-code", body)
 
-    def delete_device_build(self, platform: str) -> Any:
+    def delete_device_build(self, platform: str, **params: Any) -> Any:
         """``DELETE /api/v1/admin/devices/builds/{platform}``."""
-        return self.delete(f"/api/v1/admin/devices/builds/{_q(platform)}")
+        return self.request(
+            "DELETE", f"/api/v1/admin/devices/builds/{_q(platform)}", None, params or None
+        )
 
     # -- organization-wide reads ------------------------------------------------
     def org_workspace(self, ws_id: WsRef, **params: Any) -> Any:
@@ -5105,10 +5146,15 @@ class FortiAIGate:
             f"/api/v1/workspaces/{self._ws(ws_id)}/permission-profiles/{_q(profile_id)}", body or {}
         )
 
-    def delete_workspace_permission_profile(self, ws_id: WsRef, profile_id: str) -> Any:
+    def delete_workspace_permission_profile(
+        self, ws_id: WsRef, profile_id: str, **params: Any
+    ) -> Any:
         """``DELETE /api/v1/workspaces/{ws}/permission-profiles/{profile_id}``."""
-        return self.delete(
-            f"/api/v1/workspaces/{self._ws(ws_id)}/permission-profiles/{_q(profile_id)}"
+        return self.request(
+            "DELETE",
+            f"/api/v1/workspaces/{self._ws(ws_id)}/permission-profiles/{_q(profile_id)}",
+            None,
+            params or None,
         )
 
     def workspace_permission_profile_holders(
