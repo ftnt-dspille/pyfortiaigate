@@ -13,6 +13,12 @@ All notable changes to this project are documented here. The format follows
 - `create_virtual_key` takes the 8.0.3 settings: `key_type` (service keys),
   `budgets`, `all_models`, `model_groups`, `project_id`, `user_id` and
   `mcp_policy_ids`; `ws_id=None` makes a global key.
+- Tool calls through the MCP gateway: `faig.mcp(endpoint_id, key)` with
+  `list_tools` and `call_tool`; `create_virtual_key` takes `mcp_endpoint_ids`
+  and `all_mcp`.
+- `set_user_budget` for a user's own spending limit.
+- The gateway's other request formats: `anthropic_messages`, `responses`,
+  `gemini_generate_content` and `cohere_chat`.
 - A method for every operation the 8.0.3 web console calls (about 300 new
   ones), `backup` / `restore`, licence, picture and agent-build uploads, and
   `scripts/console_operations.py`, which says what a newer release added.

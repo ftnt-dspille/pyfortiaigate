@@ -20,6 +20,10 @@
 
 ::: pyfortiaigate.error_for
 
+## MCP gateway
+
+::: pyfortiaigate.McpSession
+
 ## Results
 
 ::: pyfortiaigate.Ensured

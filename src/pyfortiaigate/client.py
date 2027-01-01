@@ -1627,6 +1627,107 @@ class _KeepAliveOpener:
         return _Resp(resp.status, body, dict(resp.msg.items()))
 
 
+class McpSession:
+    """One MCP conversation with a gateway endpoint (made by ``FortiAIGate.mcp``).
+
+    It does the MCP handshake on first use, and fetches the gateway's own
+    ``faig_gtw_session_id`` and adds it to tool calls that take one."""
+
+    _GATEWAY_SESSION = "faig__get_gtw_session_id"
+
+    def __init__(self, client: FortiAIGate, endpoint_id: str, api_key: str):
+        self._client = client
+        self.url = f"{client.gateway_url}/mcp/gateways/{urllib.parse.quote(endpoint_id, safe='')}"
+        self._key = api_key
+        self._session: str | None = None
+        self._ready = False
+        self._next = 0
+        self._tools: list[dict[str, Any]] | None = None
+        self.gateway_session_id: str | None = None
+
+    def _post(self, message: dict[str, Any]) -> dict[str, Any]:
+        headers = {
+            "Content-Type": "application/json",
+            "Accept": "application/json, text/event-stream",
+            "X-Faig-Virtual-Key": self._key,
+        }
+        if self._session:
+            headers["Mcp-Session-Id"] = self._session
+        req = urllib.request.Request(
+            self.url, data=json.dumps(message).encode(), headers=headers, method="POST"
+        )
+        path = urllib.parse.urlsplit(self.url).path
+        try:
+            with self._client._opener.open(req, timeout=self._client.timeout) as resp:
+                text = resp.read().decode(errors="replace")
+                got = {k.lower(): v for k, v in resp.headers.items()}
+        except urllib.error.HTTPError as e:
+            raise error_for("POST", path, e.code, e.read().decode(errors="replace")) from None
+        self._session = got.get("mcp-session-id", self._session)
+        if "id" not in message:
+            return {}
+        if "text/event-stream" in got.get("content-type", ""):
+            events = [line[5:].strip() for line in text.splitlines() if line.startswith("data:")]
+            answers = [json.loads(e) for e in events if e]
+            answer = next((a for a in answers if a.get("id") == message["id"]), None)
+        else:
+            answer = json.loads(text)
+        if answer is None or "error" in answer:
+            raise FaigError("POST", path, 200, text)
+        return cast("dict[str, Any]", answer.get("result") or {})
+
+    def _rpc(self, method: str, params: dict[str, Any] | None = None) -> dict[str, Any]:
+        if not self._ready:
+            self._ready = True
+            self._rpc(
+                "initialize",
+                {
+                    "protocolVersion": "2025-06-18",
+                    "capabilities": {},
+                    "clientInfo": {"name": "pyfortiaigate", "version": "1"},
+                },
+            )
+            self._post({"jsonrpc": "2.0", "method": "notifications/initialized"})
+        self._next += 1
+        return self._post(
+            {"jsonrpc": "2.0", "id": self._next, "method": method, "params": params or {}}
+        )
+
+    def list_tools(self) -> list[dict[str, Any]]:
+        """Every tool this key may see, each with its ``inputSchema``."""
+        if self._tools is None:
+            tools: list[dict[str, Any]] = []
+            cursor = None
+            while True:
+                page = self._rpc("tools/list", {"cursor": cursor} if cursor else {})
+                tools += page.get("tools") or []
+                cursor = page.get("nextCursor")
+                if not cursor:
+                    break
+            self._tools = tools
+        return self._tools
+
+    def call_tool(self, name: str, arguments: Mapping[str, Any] | None = None) -> dict[str, Any]:
+        """Call one tool. The result has ``content``; a tool that failed, or that
+        the Action policy blocked, comes back with ``isError``."""
+        args = dict(arguments or {})
+        schema = next((t for t in self.list_tools() if t.get("name") == name), {})
+        wanted = (schema.get("inputSchema") or {}).get("properties") or {}
+        if "faig_gtw_session_id" in wanted and "faig_gtw_session_id" not in args:
+            args["faig_gtw_session_id"] = self._gateway_session()
+        return self._rpc("tools/call", {"name": name, "arguments": args})
+
+    def _gateway_session(self) -> str:
+        if self.gateway_session_id is None:
+            got = self._rpc("tools/call", {"name": self._GATEWAY_SESSION, "arguments": {}})
+            text = "".join(c.get("text", "") for c in got.get("content") or [])
+            found = re.search(r"[0-9a-fA-F]{8}(?:-[0-9a-fA-F]{4}){3}-[0-9a-fA-F]{12}", text)
+            if not found:
+                raise ValueError(f"no gateway session id in the answer: {text[:200]!r}")
+            self.gateway_session_id = found.group(0)
+        return self.gateway_session_id
+
+
 class FortiAIGate:
     """FortiAIGate 8.x client.
 
@@ -1990,6 +2091,30 @@ class FortiAIGate:
     def user_by_email(self, email: str) -> User | None:
         e = email.lower()
         return next((u for u in self.users() if str(u.get("email", "")).lower() == e), None)
+
+    def set_user_budget(
+        self,
+        user_id: str,
+        amount: float | None,
+        *,
+        period: str = "monthly",
+        uncapped: bool = False,
+    ) -> Any:
+        """A user's own spending limit (8.0.3), keeping the rest of the account.
+        ``amount=None`` goes back to what their access profiles give them;
+        ``uncapped=True`` removes the limit. ``period``: ``daily``, ``weekly``
+        or ``monthly``."""
+        current = self.user(user_id)
+        return self.update_user(
+            user_id,
+            {
+                "email": current.get("email"),
+                "fullName": current.get("fullName"),
+                "customUserBudget": None if uncapped else amount,
+                "customUserBudgetCycle": None if uncapped or amount is None else period,
+                "customUserBudgetUncapped": uncapped,
+            },
+        )
 
     def invite(
         self,
@@ -2850,6 +2975,8 @@ class FortiAIGate:
         project_id: str | None = None,
         user_id: str | None = None,
         mcp_policy_ids: Sequence[str] | None = None,
+        mcp_endpoint_ids: Sequence[str] | None = None,
+        all_mcp: bool = False,
     ) -> NewVirtualKey:
         """Create a key in a workspace, or a global one with ``ws_id=None`` (org
         admin); policies may be given by name. The secret is in the response
@@ -2859,7 +2986,9 @@ class FortiAIGate:
         The rest is 8.0.3: ``key_type`` is ``user`` or ``service`` (a key that
         belongs to an application, not a person), ``user_id`` assigns a user key,
         ``budgets`` caps spend per period (``{"daily": 5, "monthly": 100}``; also
-        ``hourly``, ``weekly``) and ``all_models`` grants every model."""
+        ``hourly``, ``weekly``) and ``all_models`` grants every model.
+        ``model_groups`` also needs the members' providers in ``provider_ids``.
+        ``mcp_endpoint_ids`` or ``all_mcp`` grant MCP tools (see ``mcp``)."""
         body: dict[str, Any] = {"keyName": name}
         if key_type is not None:
             body["keyType"] = key_type
@@ -2877,6 +3006,10 @@ class FortiAIGate:
             body["assignedUserId"] = user_id
         if mcp_policy_ids is not None:
             body["mcpPolicyIds"] = list(mcp_policy_ids)
+        if mcp_endpoint_ids is not None:
+            body["mcpEndpointIds"] = list(mcp_endpoint_ids)
+        if all_mcp:
+            body["useAllMcpAccess"] = True
         if policy_ids is not None:
             body["policyIds"] = self._ids("policies", policy_ids, ws_id)
         if provider_ids is not None:
@@ -3609,13 +3742,19 @@ class FortiAIGate:
 
     # -- gateway (data plane) ----------------------------------------------------------------
     def _gateway(
-        self, method: str, path: str, api_key: str, body: JSON = None, timeout: float | None = None
+        self,
+        method: str,
+        path: str,
+        api_key: str,
+        body: JSON = None,
+        timeout: float | None = None,
+        headers: Mapping[str, str] | None = None,
     ) -> tuple[int, str]:
         return self._raw(
             method,
             self.gateway_url + path,
             body,
-            {"Authorization": f"Bearer {api_key}"},
+            headers or {"Authorization": f"Bearer {api_key}"},
             timeout=timeout,
             retry_server=True,  # inference and model lists: a repeat changes nothing
         )
@@ -3673,6 +3812,93 @@ class FortiAIGate:
         if st != 200:
             raise error_for("POST", path, st, txt)
         return cast(ChatCompletion, json.loads(txt))
+
+    # -- the gateway's other request formats ------------------------------------
+    # Each returns the provider-shaped answer as it came; the key's policies apply.
+    def _model_call(
+        self,
+        path: str,
+        api_key: str,
+        body: dict[str, Any],
+        headers: Mapping[str, str] | None,
+        timeout: float,
+    ) -> dict[str, Any]:
+        st, txt = self._gateway(
+            "POST", path, api_key, body, timeout=max(self.timeout, timeout), headers=headers
+        )
+        if st != 200:
+            raise error_for("POST", path, st, txt)
+        return cast("dict[str, Any]", json.loads(txt))
+
+    def anthropic_messages(
+        self,
+        api_key: str,
+        model: str,
+        messages: list[dict[str, Any]],
+        *,
+        max_tokens: int = 1024,
+        timeout: float = 120,
+        **extra: Any,
+    ) -> dict[str, Any]:
+        """One call in Anthropic Messages format. The gateway translates it for
+        any onboarded provider."""
+        body = {"model": model, "messages": messages, "max_tokens": max_tokens, **extra}
+        headers = {"x-api-key": api_key, "anthropic-version": "2023-06-01"}
+        return self._model_call("/ai/anthropic/v1/messages", api_key, body, headers, timeout)
+
+    def responses(
+        self,
+        api_key: str,
+        model: str,
+        input: str | list[dict[str, Any]],
+        *,
+        timeout: float = 120,
+        **extra: Any,
+    ) -> dict[str, Any]:
+        """One call in OpenAI Responses format."""
+        body = {"model": model, "input": input, **extra}
+        return self._model_call("/ai/openai/v1/responses", api_key, body, None, timeout)
+
+    def gemini_generate_content(
+        self,
+        api_key: str,
+        model: str,
+        contents: list[dict[str, Any]],
+        *,
+        timeout: float = 120,
+        **extra: Any,
+    ) -> dict[str, Any]:
+        """One Gemini ``generateContent`` call. Needs a model served by Google:
+        the gateway does not translate this format for other providers."""
+        path = f"/ai/gemini/v1beta/models/{_q(model)}:generateContent"
+        headers = {"x-goog-api-key": api_key}
+        return self._model_call(path, api_key, {"contents": contents, **extra}, headers, timeout)
+
+    def cohere_chat(
+        self,
+        api_key: str,
+        model: str,
+        messages: list[dict[str, Any]],
+        *,
+        timeout: float = 120,
+        **extra: Any,
+    ) -> dict[str, Any]:
+        """One Cohere v2 chat call. Needs a model served by Cohere."""
+        body = {"model": model, "messages": messages, **extra}
+        return self._model_call("/ai/cohere/v2/chat", api_key, body, None, timeout)
+
+    # -- MCP gateway ------------------------------------------------------------
+    def mcp(self, endpoint_id: str, api_key: str) -> McpSession:
+        """Tools behind one MCP endpoint, as the virtual key ``api_key`` sees them.
+        The key must be granted the endpoint (``create_virtual_key(...,
+        mcp_endpoint_ids=[...])``); its Action policy applies to every call.
+
+        ::
+
+            mcp = faig.mcp(endpoint_id, key)
+            mcp.list_tools()
+            mcp.call_tool("<server>_add_numbers", {"a": 2, "b": 3})"""
+        return McpSession(self, endpoint_id, api_key)
 
     def chat_completion_stream(
         self,

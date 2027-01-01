@@ -29,10 +29,33 @@ two keys with one name raise `ValueError`; a key can also be given by its
 | [`patch(path, body)`](reference/client.md#pyfortiaigate.FortiAIGate.patch) | `PATCH` | JSON (untyped) |  |
 | [`delete(path)`](reference/client.md#pyfortiaigate.FortiAIGate.delete) | `DELETE` | JSON (untyped) |  |
 
+### Gateway formats and MCP tools
+
+| Method | HTTP | Returns | Notes |
+|---|---|---|---|
+| [`anthropic_messages(key, model, messages)`](reference/client.md#pyfortiaigate.FortiAIGate.anthropic_messages) | `POST /ai/anthropic/v1/messages` | dict\[str, Any\] |  |
+| [`responses(key, model, input)`](reference/client.md#pyfortiaigate.FortiAIGate.responses) | `POST /ai/openai/v1/responses` | dict\[str, Any\] |  |
+| [`gemini_generate_content(key, model, contents)`](reference/client.md#pyfortiaigate.FortiAIGate.gemini_generate_content) | Gemini `generateContent` (Google models only) | dict\[str, Any\] |  |
+| [`cohere_chat(key, model, messages)`](reference/client.md#pyfortiaigate.FortiAIGate.cohere_chat) | Cohere v2 chat (Cohere models only) | dict\[str, Any\] |  |
+| [`mcp(endpoint_id, key)`](reference/client.md#pyfortiaigate.FortiAIGate.mcp) | `list_tools` and `call_tool` on an MCP endpoint | McpSession |  |
+| [`set_user_budget(user_id, amount)`](reference/client.md#pyfortiaigate.FortiAIGate.set_user_budget) | a user's own spending limit | Any |  |
+
+```python
+key = secret_from_response(
+    faig.create_virtual_key(None, "agent", key_type="service", mcp_endpoint_ids=[endpoint_id])
+)
+mcp = faig.mcp(endpoint_id, key)
+for tool in mcp.list_tools():  # names are prefixed with the server's
+    print(tool["name"])
+```
+
+A guardrail policy only inspects the models it covers: pass `provider_ids` to
+`create_policy`, or the request goes through unchecked.
+
 ### Log pull with an API key
 
-| Method | API call |
-|---|---|
+| Method | HTTP | Returns | Notes |
+|---|---|---|---|
 | [`log_access(source)`](reference/client.md#pyfortiaigate.FortiAIGate.log_access) | `GET /api/v1/log-access/logs` | Any |  |
 | [`iter_log_access(source)`](reference/client.md#pyfortiaigate.FortiAIGate.iter_log_access) | every page of it | Iterator\[dict\[str, Any\]\] |  |
 
