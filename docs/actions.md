@@ -33,8 +33,8 @@ two keys with one name raise `ValueError`; a key can also be given by its
 
 | Method | API call |
 |---|---|
-| [`log_access(source)`](reference/client.md#pyfortiaigate.FortiAIGate.log_access) | `GET /api/v1/log-access/logs` |
-| [`iter_log_access(source)`](reference/client.md#pyfortiaigate.FortiAIGate.iter_log_access) | every page of it |
+| [`log_access(source)`](reference/client.md#pyfortiaigate.FortiAIGate.log_access) | `GET /api/v1/log-access/logs` | Any |  |
+| [`iter_log_access(source)`](reference/client.md#pyfortiaigate.FortiAIGate.iter_log_access) | every page of it | Iterator\[dict\[str, Any\]\] |  |
 
 ## Users & invitations
 

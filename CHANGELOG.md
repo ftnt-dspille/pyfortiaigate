@@ -10,6 +10,9 @@ All notable changes to this project are documented here. The format follows
 
 - Sign in with an 8.0.3 API key: `FortiAIGate(url, api_key=...)` or
   `FAIG_API_KEY`, and `log_access` / `iter_log_access` for the log pull API.
+- `create_virtual_key` takes the 8.0.3 settings: `key_type` (service keys),
+  `budgets`, `all_models`, `model_groups`, `project_id`, `user_id` and
+  `mcp_policy_ids`; `ws_id=None` makes a global key.
 - A method for every operation the 8.0.3 web console calls (about 300 new
   ones), `backup` / `restore`, licence, picture and agent-build uploads, and
   `scripts/console_operations.py`, which says what a newer release added.

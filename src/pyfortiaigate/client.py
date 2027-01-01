@@ -2843,11 +2843,40 @@ class FortiAIGate:
         expires_at: str | None = None,
         tpm: int | str | None = None,
         rpm: int | str | None = None,
+        key_type: str | None = None,
+        model_groups: Sequence[str] | None = None,
+        all_models: bool = False,
+        budgets: Mapping[str, float] | None = None,
+        project_id: str | None = None,
+        user_id: str | None = None,
+        mcp_policy_ids: Sequence[str] | None = None,
     ) -> NewVirtualKey:
-        """Create a key in a workspace; policies may be given by name. The
-        secret is in the response ONCE (``secret_from_response``) and never
-        readable again. Key names need not be unique."""
+        """Create a key in a workspace, or a global one with ``ws_id=None`` (org
+        admin); policies may be given by name. The secret is in the response
+        ONCE (``secret_from_response``) and never readable again. Key names need
+        not be unique.
+
+        The rest is 8.0.3: ``key_type`` is ``user`` or ``service`` (a key that
+        belongs to an application, not a person), ``user_id`` assigns a user key,
+        ``budgets`` caps spend per period (``{"daily": 5, "monthly": 100}``; also
+        ``hourly``, ``weekly``) and ``all_models`` grants every model."""
         body: dict[str, Any] = {"keyName": name}
+        if key_type is not None:
+            body["keyType"] = key_type
+        if ws_id is None and self.default_workspace() is None:
+            body["scope"] = "global"
+        if model_groups is not None:
+            body["modelGroups"] = [{"id": g} for g in model_groups]
+        if all_models:
+            body["useAllModelAccess"] = True
+        if budgets is not None:
+            body["budgetWindows"] = dict(budgets)
+        if project_id is not None:
+            body["projectId"] = project_id
+        if user_id is not None:
+            body["assignedUserId"] = user_id
+        if mcp_policy_ids is not None:
+            body["mcpPolicyIds"] = list(mcp_policy_ids)
         if policy_ids is not None:
             body["policyIds"] = self._ids("policies", policy_ids, ws_id)
         if provider_ids is not None:
