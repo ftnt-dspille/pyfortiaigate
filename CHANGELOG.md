@@ -6,6 +6,8 @@ All notable changes to this project are documented here. The format follows
 
 ## [Unreleased]
 
+## [0.5.10] - 2027-01-01
+
 ### Added
 
 - The docs say what needs FortiAIGate 8.0.3: a `8.0.3` tag on methods,
