@@ -6,6 +6,18 @@ All notable changes to this project are documented here. The format follows
 
 ## [Unreleased]
 
+## [0.5.10] - 2027-01-01
+
+### Added
+
+- The docs say what needs FortiAIGate 8.0.3: a `8.0.3` tag on methods,
+  arguments and record fields, and a "New in FortiAIGate 8.0.3" page.
+
+### Fixed
+
+- `McpSession.call_tool` on a tool the key cannot see now returns the gateway's
+  refusal of the tool instead of an error about the session id.
+
 ## [0.5.9] - 2027-01-01
 
 ### Added

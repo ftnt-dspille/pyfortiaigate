@@ -1711,9 +1711,11 @@ class McpSession:
         """Call one tool. The result has ``content``; a tool that failed, or that
         the Action policy blocked, comes back with ``isError``."""
         args = dict(arguments or {})
-        schema = next((t for t in self.list_tools() if t.get("name") == name), {})
-        wanted = (schema.get("inputSchema") or {}).get("properties") or {}
-        if "faig_gtw_session_id" in wanted and "faig_gtw_session_id" not in args:
+        tool = next((t for t in self.list_tools() if t.get("name") == name), None)
+        # A tool this key cannot see has no schema here: send the session id anyway,
+        # so the answer is the gateway's refusal of the tool.
+        wanted = (tool or {}).get("inputSchema", {}).get("properties") or {}
+        if "faig_gtw_session_id" not in args and (tool is None or "faig_gtw_session_id" in wanted):
             args["faig_gtw_session_id"] = self._gateway_session()
         return self._rpc("tools/call", {"name": name, "arguments": args})
 
@@ -2067,12 +2069,18 @@ class FortiAIGate:
         """One page of logs for a SIEM or collector: ``items``, ``hasMore``,
         ``nextCursor``. ``source`` is ``gateway``, ``mcp``, ``fabric-connector``
         or ``audit``, and the API key must have been granted it. Other
-        parameters: ``limit``, ``cursor``, ``workspaceFilters``."""
+        parameters: ``limit``, ``cursor``, ``workspaceFilters``.
+
+        Added in FortiAIGate 8.0.3.
+        """
         query = {"source": source, **params}
         return self.get("/api/v1/log-access/logs", query)  # pyfsr-gap: FortiAIGate, not FortiSOAR
 
     def iter_log_access(self, source: str, **params: Any) -> Iterator[dict[str, Any]]:
-        """Every record of ``log_access``, following ``nextCursor``."""
+        """Every record of ``log_access``, following ``nextCursor``.
+
+        Added in FortiAIGate 8.0.3.
+        """
         cursor = params.pop("cursor", None)
         while True:
             page = self.log_access(source, **params, cursor=cursor)
@@ -2135,7 +2143,10 @@ class FortiAIGate:
         ``workspace-contributor``, ``workspace-member``, ``workspace-viewer``);
         ``permission_profiles`` lists what a workspace offers, and
         ``set_member_permission_profile`` changes a member's profile later. One
-        argument without the other raises ``ValueError``."""
+        argument without the other raises ``ValueError``.
+
+        Added in FortiAIGate 8.0.3: ``profile_id``.
+        """
         if (ws_id is None) != (profile_id is None):
             raise ValueError("invite takes ws_id and profile_id together")
         body: dict[str, Any] = {"emails": [email], "orgRole": role}
@@ -2315,7 +2326,10 @@ class FortiAIGate:
         ``workspace-member`` and ``workspace-viewer``, each with the resources
         its ``grants`` allow; an invitation's ``profile_id`` is one of these
         ids. The org-level list (``/api/v1/admin/permission-profiles``) holds
-        only the organization-scope profiles."""
+        only the organization-scope profiles.
+
+        Added in FortiAIGate 8.0.3.
+        """
         path = f"/api/v1/admin/workspaces/{self._ws(ws_id)}/permission-profiles"
         return cast("list[PermissionProfile]", self._list(path))
 
@@ -2988,7 +3002,11 @@ class FortiAIGate:
         ``budgets`` caps spend per period (``{"daily": 5, "monthly": 100}``; also
         ``hourly``, ``weekly``) and ``all_models`` grants every model.
         ``model_groups`` also needs the members' providers in ``provider_ids``.
-        ``mcp_endpoint_ids`` or ``all_mcp`` grant MCP tools (see ``mcp``)."""
+        ``mcp_endpoint_ids`` or ``all_mcp`` grant MCP tools (see ``mcp``).
+
+        Added in FortiAIGate 8.0.3: ``all_models``, ``all_mcp``, ``mcp_endpoint_ids``,
+        ``mcp_policy_ids``.
+        """
         body: dict[str, Any] = {"keyName": name}
         if key_type is not None:
             body["keyType"] = key_type
@@ -3897,7 +3915,10 @@ class FortiAIGate:
 
             mcp = faig.mcp(endpoint_id, key)
             mcp.list_tools()
-            mcp.call_tool("<server>_add_numbers", {"a": 2, "b": 3})"""
+            mcp.call_tool("<server>_add_numbers", {"a": 2, "b": 3})
+
+        Added in FortiAIGate 8.0.3.
+        """
         return McpSession(self, endpoint_id, api_key)
 
     def chat_completion_stream(
@@ -4044,14 +4065,20 @@ class FortiAIGate:
 
     def backup(self, password: str) -> bytes:
         """``POST /api/v1/admin/backup``: the whole configuration as an encrypted
-        file, opened again only with ``password``."""
+        file, opened again only with ``password``.
+
+        Added in FortiAIGate 8.0.3.
+        """
         body = json.dumps({"password": password}).encode()
         return self._transfer("POST", "/api/v1/admin/backup", body, "application/json")[0]
 
     def restore(self, file: FileInput, password: str, *, check: bool = True) -> Any:
         """``POST /api/v1/admin/restore``. ``check=True`` (the default) only reads
         the backup and says what it holds; ``check=False`` REPLACES the
-        appliance's configuration with it."""
+        appliance's configuration with it.
+
+        Added in FortiAIGate 8.0.3.
+        """
         fields = {"password": password, "check": "true" if check else "false"}
         return self._upload("POST", "/api/v1/admin/restore", [("file", file)], fields)
 
@@ -4064,11 +4091,17 @@ class FortiAIGate:
         return self._upload("PUT", "/api/v1/me/avatar", [("file", file)])
 
     def set_branding(self, slot: str, file: FileInput) -> Any:
-        """``PUT /api/v1/branding/{slot}``: upload a logo or icon."""
+        """``PUT /api/v1/branding/{slot}``: upload a logo or icon.
+
+        Added in FortiAIGate 8.0.3.
+        """
         return self._upload("PUT", f"/api/v1/branding/{_q(slot)}", [("file", file)])
 
     def upload_device_build(self, platform: str, file: FileInput, signature: FileInput) -> Any:
-        """``POST /api/v1/admin/devices/builds``: an agent build and its signature."""
+        """``POST /api/v1/admin/devices/builds``: an agent build and its signature.
+
+        Added in FortiAIGate 8.0.3.
+        """
         return self._upload(
             "POST",
             "/api/v1/admin/devices/builds",
@@ -4078,7 +4111,10 @@ class FortiAIGate:
 
     def generate_connector_plugin(self, plugin_id: str, agent: str | None = None) -> bytes:
         """``POST /api/v1/admin/connectors/plugins/{plugin_id}/generate``: the
-        plugin's ZIP file."""
+        plugin's ZIP file.
+
+        Added in FortiAIGate 8.0.3.
+        """
         body = json.dumps({"agent": agent or plugin_id}).encode()
         path = f"/api/v1/admin/connectors/plugins/{_q(plugin_id)}/generate"
         return self._transfer("POST", path, body, "application/json")[0]
@@ -4109,23 +4145,38 @@ class FortiAIGate:
         return self.patch("/api/v1/settings/general", body or {})
 
     def email_settings(self, **params: Any) -> Any:
-        """``GET /api/v1/settings/email``."""
+        """``GET /api/v1/settings/email``.
+
+        Added in FortiAIGate 8.0.3.
+        """
         return self.get("/api/v1/settings/email", params or None)
 
     def update_email_settings(self, body: Mapping[str, Any] | None = None) -> Any:
-        """``PUT /api/v1/settings/email``."""
+        """``PUT /api/v1/settings/email``.
+
+        Added in FortiAIGate 8.0.3.
+        """
         return self.put("/api/v1/settings/email", body or {})
 
     def send_test_email(self, body: Mapping[str, Any] | None = None) -> Any:
-        """``POST /api/v1/settings/email/test``."""
+        """``POST /api/v1/settings/email/test``.
+
+        Added in FortiAIGate 8.0.3.
+        """
         return self.post("/api/v1/settings/email/test", body)
 
     def system_settings(self, **params: Any) -> Any:
-        """``GET /api/v1/admin/system-settings``."""
+        """``GET /api/v1/admin/system-settings``.
+
+        Added in FortiAIGate 8.0.3.
+        """
         return self.get("/api/v1/admin/system-settings", params or None)
 
     def update_system_settings(self, body: Mapping[str, Any] | None = None) -> Any:
-        """``PATCH /api/v1/admin/system-settings``."""
+        """``PATCH /api/v1/admin/system-settings``.
+
+        Added in FortiAIGate 8.0.3.
+        """
         return self.patch("/api/v1/admin/system-settings", body or {})
 
     def deployment(self, **params: Any) -> Any:
@@ -4151,11 +4202,17 @@ class FortiAIGate:
         return self.post("/api/v1/setup", body)
 
     def branding(self, **params: Any) -> Any:
-        """``GET /api/v1/branding``."""
+        """``GET /api/v1/branding``.
+
+        Added in FortiAIGate 8.0.3.
+        """
         return self.get("/api/v1/branding", params or None)
 
     def delete_branding(self, slot: str, **params: Any) -> Any:
-        """``DELETE /api/v1/branding/{slot}``."""
+        """``DELETE /api/v1/branding/{slot}``.
+
+        Added in FortiAIGate 8.0.3.
+        """
         return self.request("DELETE", f"/api/v1/branding/{_q(slot)}", None, params or None)
 
     def auth_config(self, **params: Any) -> Any:
@@ -4163,7 +4220,10 @@ class FortiAIGate:
         return self.get("/api/v1/auth/config", params or None)
 
     def client_logs(self, **params: Any) -> Any:
-        """``GET /api/v1/admin/client-logs``."""
+        """``GET /api/v1/admin/client-logs``.
+
+        Added in FortiAIGate 8.0.3.
+        """
         return self.get("/api/v1/admin/client-logs", params or None)
 
     def image_metadata(self, **params: Any) -> Any:
@@ -4188,19 +4248,31 @@ class FortiAIGate:
         return self.request("DELETE", "/api/v1/me/avatar", body, params or None)
 
     def revoke_session(self, family_id: str, body: Mapping[str, Any] | None = None) -> Any:
-        """``POST /api/v1/me/auth/frontend-sessions/{family_id}/revoke``."""
+        """``POST /api/v1/me/auth/frontend-sessions/{family_id}/revoke``.
+
+        Added in FortiAIGate 8.0.3.
+        """
         return self.post(f"/api/v1/me/auth/frontend-sessions/{_q(family_id)}/revoke", body)
 
     def my_models(self, **params: Any) -> Any:
-        """``GET /api/v1/me/models``."""
+        """``GET /api/v1/me/models``.
+
+        Added in FortiAIGate 8.0.3.
+        """
         return self.get("/api/v1/me/models", params or None)
 
     def my_resources(self, **params: Any) -> Any:
-        """``GET /api/v1/me/resources``."""
+        """``GET /api/v1/me/resources``.
+
+        Added in FortiAIGate 8.0.3.
+        """
         return self.get("/api/v1/me/resources", params or None)
 
     def my_permission_profiles(self, **params: Any) -> Any:
-        """``GET /api/v1/me/permission-profiles``."""
+        """``GET /api/v1/me/permission-profiles``.
+
+        Added in FortiAIGate 8.0.3.
+        """
         return self.get("/api/v1/me/permission-profiles", params or None)
 
     def my_prompts(self, **params: Any) -> Any:
@@ -4212,11 +4284,17 @@ class FortiAIGate:
         return self.get(f"/api/v1/me/prompts/{_q(prompt_id)}", params or None)
 
     def my_key_options(self, ws_id: WsRef, **params: Any) -> Any:
-        """``GET /api/v1/me/workspaces/{ws}/key-options``."""
+        """``GET /api/v1/me/workspaces/{ws}/key-options``.
+
+        Added in FortiAIGate 8.0.3.
+        """
         return self.get(f"/api/v1/me/workspaces/{self._ws(ws_id)}/key-options", params or None)
 
     def my_workspace_members(self, ws_id: WsRef, **params: Any) -> Any:
-        """``GET /api/v1/me/workspaces/{ws}/members``."""
+        """``GET /api/v1/me/workspaces/{ws}/members``.
+
+        Added in FortiAIGate 8.0.3.
+        """
         return self.get(f"/api/v1/me/workspaces/{self._ws(ws_id)}/members", params or None)
 
     # -- users, invitations and sign-in providers -------------------------------
@@ -4229,7 +4307,10 @@ class FortiAIGate:
         return self.post("/api/v1/admin/users/bulk-delete", body)
 
     def user_resources(self, user_id: str, **params: Any) -> Any:
-        """``GET /api/v1/admin/users/{user_id}/resources``."""
+        """``GET /api/v1/admin/users/{user_id}/resources``.
+
+        Added in FortiAIGate 8.0.3.
+        """
         return self.get(f"/api/v1/admin/users/{_q(user_id)}/resources", params or None)
 
     def user_role_options(self, **params: Any) -> Any:
@@ -4245,15 +4326,24 @@ class FortiAIGate:
         return self.post(f"/api/v1/admin/users/{_q(user_id)}/password/reset", body)
 
     def setup_local_signin(self, user_id: str, body: Mapping[str, Any] | None = None) -> Any:
-        """``POST /api/v1/admin/users/{user_id}/local-signin-setup``."""
+        """``POST /api/v1/admin/users/{user_id}/local-signin-setup``.
+
+        Added in FortiAIGate 8.0.3.
+        """
         return self.post(f"/api/v1/admin/users/{_q(user_id)}/local-signin-setup", body)
 
     def complete_local_signin(self, body: Mapping[str, Any] | None = None) -> Any:
-        """``POST /api/v1/local-signin-setup/complete``."""
+        """``POST /api/v1/local-signin-setup/complete``.
+
+        Added in FortiAIGate 8.0.3.
+        """
         return self.post("/api/v1/local-signin-setup/complete", body)
 
     def set_permission_override(self, user_id: str, body: Mapping[str, Any] | None = None) -> Any:
-        """``PUT /api/v1/admin/users/{user_id}/permission-profile-override``."""
+        """``PUT /api/v1/admin/users/{user_id}/permission-profile-override``.
+
+        Added in FortiAIGate 8.0.3.
+        """
         return self.put(
             f"/api/v1/admin/users/{_q(user_id)}/permission-profile-override", body or {}
         )
@@ -4277,19 +4367,31 @@ class FortiAIGate:
         return self.get("/api/v1/admin/user-invitations/email-capability", params or None)
 
     def user_provisioning(self, **params: Any) -> Any:
-        """``GET /api/v1/admin/user-provisioning``."""
+        """``GET /api/v1/admin/user-provisioning``.
+
+        Added in FortiAIGate 8.0.3.
+        """
         return self.get("/api/v1/admin/user-provisioning", params or None)
 
     def update_user_provisioning(self, body: Mapping[str, Any] | None = None) -> Any:
-        """``PUT /api/v1/admin/user-provisioning``."""
+        """``PUT /api/v1/admin/user-provisioning``.
+
+        Added in FortiAIGate 8.0.3.
+        """
         return self.put("/api/v1/admin/user-provisioning", body or {})
 
     def rotate_provisioning_token(self, body: Mapping[str, Any] | None = None) -> Any:
-        """``POST /api/v1/admin/user-provisioning/rotate-token``."""
+        """``POST /api/v1/admin/user-provisioning/rotate-token``.
+
+        Added in FortiAIGate 8.0.3.
+        """
         return self.post("/api/v1/admin/user-provisioning/rotate-token", body)
 
     def provisioning_group_options(self, **params: Any) -> Any:
-        """``GET /api/v1/admin/user-provisioning/group-options``."""
+        """``GET /api/v1/admin/user-provisioning/group-options``.
+
+        Added in FortiAIGate 8.0.3.
+        """
         return self.get("/api/v1/admin/user-provisioning/group-options", params or None)
 
     def authentication(self, **params: Any) -> Any:
@@ -4297,36 +4399,54 @@ class FortiAIGate:
         return self.get("/api/v1/admin/authentication", params or None)
 
     def auth_providers(self, **params: Any) -> Any:
-        """``GET /api/v1/admin/authentication/providers``."""
+        """``GET /api/v1/admin/authentication/providers``.
+
+        Added in FortiAIGate 8.0.3.
+        """
         return self.get("/api/v1/admin/authentication/providers", params or None)
 
     def update_auth_provider(self, provider_id: str, body: Mapping[str, Any] | None = None) -> Any:
-        """``PUT /api/v1/admin/authentication/providers/{provider_id}``."""
+        """``PUT /api/v1/admin/authentication/providers/{provider_id}``.
+
+        Added in FortiAIGate 8.0.3.
+        """
         return self.put(f"/api/v1/admin/authentication/providers/{_q(provider_id)}", body or {})
 
     def set_auth_provider_activation(
         self, provider_id: str, body: Mapping[str, Any] | None = None
     ) -> Any:
-        """``PUT /api/v1/admin/authentication/providers/{provider_id}/activation``."""
+        """``PUT /api/v1/admin/authentication/providers/{provider_id}/activation``.
+
+        Added in FortiAIGate 8.0.3.
+        """
         return self.put(
             f"/api/v1/admin/authentication/providers/{_q(provider_id)}/activation", body or {}
         )
 
     def auth_provider_activation_preview(self, provider_id: str, **params: Any) -> Any:
-        """``GET /api/v1/admin/authentication/providers/{provider_id}/activation-preview``."""
+        """``GET /api/v1/admin/authentication/providers/{provider_id}/activation-preview``.
+
+        Added in FortiAIGate 8.0.3.
+        """
         return self.get(
             f"/api/v1/admin/authentication/providers/{_q(provider_id)}/activation-preview",
             params or None,
         )
 
     def check_auth_provider(self, provider_id: str, body: Mapping[str, Any] | None = None) -> Any:
-        """``POST /api/v1/admin/authentication/providers/{provider_id}/check``."""
+        """``POST /api/v1/admin/authentication/providers/{provider_id}/check``.
+
+        Added in FortiAIGate 8.0.3.
+        """
         return self.post(f"/api/v1/admin/authentication/providers/{_q(provider_id)}/check", body)
 
     def prepare_auth_provider_sp(
         self, provider_id: str, body: Mapping[str, Any] | None = None
     ) -> Any:
-        """``POST /api/v1/admin/authentication/providers/{provider_id}/prepare-sp``."""
+        """``POST /api/v1/admin/authentication/providers/{provider_id}/prepare-sp``.
+
+        Added in FortiAIGate 8.0.3.
+        """
         return self.post(
             f"/api/v1/admin/authentication/providers/{_q(provider_id)}/prepare-sp", body
         )
@@ -4334,7 +4454,10 @@ class FortiAIGate:
     def regenerate_auth_provider_sp(
         self, provider_id: str, body: Mapping[str, Any] | None = None
     ) -> Any:
-        """``POST /api/v1/admin/authentication/providers/{provider_id}/regenerate-sp``."""
+        """``POST /api/v1/admin/authentication/providers/{provider_id}/regenerate-sp``.
+
+        Added in FortiAIGate 8.0.3.
+        """
         return self.post(
             f"/api/v1/admin/authentication/providers/{_q(provider_id)}/regenerate-sp", body
         )
@@ -4342,26 +4465,38 @@ class FortiAIGate:
     def rotate_auth_provider_scim_token(
         self, provider_id: str, body: Mapping[str, Any] | None = None
     ) -> Any:
-        """``POST /api/v1/admin/authentication/providers/{provider_id}/scim/rotate-token``."""
+        """``POST /api/v1/admin/authentication/providers/{provider_id}/scim/rotate-token``.
+
+        Added in FortiAIGate 8.0.3.
+        """
         return self.post(
             f"/api/v1/admin/authentication/providers/{_q(provider_id)}/scim/rotate-token", body
         )
 
     def start_test_signin(self, provider_id: str, body: Mapping[str, Any] | None = None) -> Any:
-        """``POST /api/v1/admin/authentication/providers/{provider_id}/test-sign-in``."""
+        """``POST /api/v1/admin/authentication/providers/{provider_id}/test-sign-in``.
+
+        Added in FortiAIGate 8.0.3.
+        """
         return self.post(
             f"/api/v1/admin/authentication/providers/{_q(provider_id)}/test-sign-in", body
         )
 
     def test_signin(self, provider_id: str, test_id: str, **params: Any) -> Any:
-        """``GET /api/v1/admin/authentication/providers/{provider_id}/test-sign-in/{test_id}``."""
+        """``GET /api/v1/admin/authentication/providers/{provider_id}/test-sign-in/{test_id}``.
+
+        Added in FortiAIGate 8.0.3.
+        """
         return self.get(
             f"/api/v1/admin/authentication/providers/{_q(provider_id)}/test-sign-in/{_q(test_id)}",
             params or None,
         )
 
     def cancel_test_signin(self, provider_id: str, test_id: str, **params: Any) -> Any:
-        """``DELETE /api/v1/admin/authentication/providers/{provider_id}/test-sign-in/{test_id}``"""
+        """``DELETE /api/v1/admin/authentication/providers/{provider_id}/test-sign-in/{test_id}``
+
+        Added in FortiAIGate 8.0.3.
+        """
         return self.request(
             "DELETE",
             f"/api/v1/admin/authentication/providers/{_q(provider_id)}/test-sign-in/{_q(test_id)}",
@@ -4371,51 +4506,87 @@ class FortiAIGate:
 
     # -- roles, access profiles, permission profiles and api tokens -------------
     def roles(self, **params: Any) -> Any:
-        """``GET /api/v1/admin/roles``."""
+        """``GET /api/v1/admin/roles``.
+
+        Added in FortiAIGate 8.0.3.
+        """
         return self.get("/api/v1/admin/roles", params or None)
 
     def org_role(self, role_id: str, **params: Any) -> Any:
-        """``GET /api/v1/admin/roles/{role_id}``."""
+        """``GET /api/v1/admin/roles/{role_id}``.
+
+        Added in FortiAIGate 8.0.3.
+        """
         return self.get(f"/api/v1/admin/roles/{_q(role_id)}", params or None)
 
     def create_role(self, body: Mapping[str, Any] | None = None) -> Any:
-        """``POST /api/v1/admin/roles``."""
+        """``POST /api/v1/admin/roles``.
+
+        Added in FortiAIGate 8.0.3.
+        """
         return self.post("/api/v1/admin/roles", body)
 
     def update_role(self, role_id: str, body: Mapping[str, Any] | None = None) -> Any:
-        """``PUT /api/v1/admin/roles/{role_id}``."""
+        """``PUT /api/v1/admin/roles/{role_id}``.
+
+        Added in FortiAIGate 8.0.3.
+        """
         return self.put(f"/api/v1/admin/roles/{_q(role_id)}", body or {})
 
     def delete_role(self, role_id: str, **params: Any) -> Any:
-        """``DELETE /api/v1/admin/roles/{role_id}``."""
+        """``DELETE /api/v1/admin/roles/{role_id}``.
+
+        Added in FortiAIGate 8.0.3.
+        """
         return self.request("DELETE", f"/api/v1/admin/roles/{_q(role_id)}", None, params or None)
 
     def role_impact(self, role_id: str, body: Mapping[str, Any] | None = None) -> Any:
-        """``POST /api/v1/admin/roles/{role_id}/impact``."""
+        """``POST /api/v1/admin/roles/{role_id}/impact``.
+
+        Added in FortiAIGate 8.0.3.
+        """
         return self.post(f"/api/v1/admin/roles/{_q(role_id)}/impact", body)
 
     def role_options(self, **params: Any) -> Any:
-        """``GET /api/v1/admin/roles/options``."""
+        """``GET /api/v1/admin/roles/options``.
+
+        Added in FortiAIGate 8.0.3.
+        """
         return self.get("/api/v1/admin/roles/options", params or None)
 
     def access_profiles(self, **params: Any) -> Any:
-        """``GET /api/v1/admin/access-profiles``."""
+        """``GET /api/v1/admin/access-profiles``.
+
+        Added in FortiAIGate 8.0.3.
+        """
         return self.get("/api/v1/admin/access-profiles", params or None)
 
     def access_profile(self, profile_id: str, **params: Any) -> Any:
-        """``GET /api/v1/admin/access-profiles/{profile_id}``."""
+        """``GET /api/v1/admin/access-profiles/{profile_id}``.
+
+        Added in FortiAIGate 8.0.3.
+        """
         return self.get(f"/api/v1/admin/access-profiles/{_q(profile_id)}", params or None)
 
     def create_access_profile(self, body: Mapping[str, Any] | None = None) -> Any:
-        """``POST /api/v1/admin/access-profiles``."""
+        """``POST /api/v1/admin/access-profiles``.
+
+        Added in FortiAIGate 8.0.3.
+        """
         return self.post("/api/v1/admin/access-profiles", body)
 
     def update_access_profile(self, profile_id: str, body: Mapping[str, Any] | None = None) -> Any:
-        """``PUT /api/v1/admin/access-profiles/{profile_id}``."""
+        """``PUT /api/v1/admin/access-profiles/{profile_id}``.
+
+        Added in FortiAIGate 8.0.3.
+        """
         return self.put(f"/api/v1/admin/access-profiles/{_q(profile_id)}", body or {})
 
     def delete_access_profile(self, profile_id: str, **params: Any) -> Any:
-        """``DELETE /api/v1/admin/access-profiles/{profile_id}``."""
+        """``DELETE /api/v1/admin/access-profiles/{profile_id}``.
+
+        Added in FortiAIGate 8.0.3.
+        """
         return self.request(
             "DELETE", f"/api/v1/admin/access-profiles/{_q(profile_id)}", None, params or None
         )
@@ -4423,81 +4594,132 @@ class FortiAIGate:
     def duplicate_access_profile(
         self, profile_id: str, body: Mapping[str, Any] | None = None
     ) -> Any:
-        """``POST /api/v1/admin/access-profiles/{profile_id}/duplicate``."""
+        """``POST /api/v1/admin/access-profiles/{profile_id}/duplicate``.
+
+        Added in FortiAIGate 8.0.3.
+        """
         return self.post(f"/api/v1/admin/access-profiles/{_q(profile_id)}/duplicate", body)
 
     def access_profile_impact(self, profile_id: str, **params: Any) -> Any:
-        """``GET /api/v1/admin/access-profiles/{profile_id}/impact``."""
+        """``GET /api/v1/admin/access-profiles/{profile_id}/impact``.
+
+        Added in FortiAIGate 8.0.3.
+        """
         return self.get(f"/api/v1/admin/access-profiles/{_q(profile_id)}/impact", params or None)
 
     def access_profile_resource_catalog(self, **params: Any) -> Any:
-        """``GET /api/v1/admin/access-profiles/resource-catalog``."""
+        """``GET /api/v1/admin/access-profiles/resource-catalog``.
+
+        Added in FortiAIGate 8.0.3.
+        """
         return self.get("/api/v1/admin/access-profiles/resource-catalog", params or None)
 
     def org_permission_profiles(self, **params: Any) -> Any:
-        """``GET /api/v1/admin/permission-profiles``."""
+        """``GET /api/v1/admin/permission-profiles``.
+
+        Added in FortiAIGate 8.0.3.
+        """
         return self.get("/api/v1/admin/permission-profiles", params or None)
 
     def org_permission_profile(self, profile_id: str, **params: Any) -> Any:
-        """``GET /api/v1/admin/permission-profiles/{profile_id}``."""
+        """``GET /api/v1/admin/permission-profiles/{profile_id}``.
+
+        Added in FortiAIGate 8.0.3.
+        """
         return self.get(f"/api/v1/admin/permission-profiles/{_q(profile_id)}", params or None)
 
     def create_org_permission_profile(self, body: Mapping[str, Any] | None = None) -> Any:
-        """``POST /api/v1/admin/permission-profiles``."""
+        """``POST /api/v1/admin/permission-profiles``.
+
+        Added in FortiAIGate 8.0.3.
+        """
         return self.post("/api/v1/admin/permission-profiles", body)
 
     def update_org_permission_profile(
         self, profile_id: str, body: Mapping[str, Any] | None = None
     ) -> Any:
-        """``PUT /api/v1/admin/permission-profiles/{profile_id}``."""
+        """``PUT /api/v1/admin/permission-profiles/{profile_id}``.
+
+        Added in FortiAIGate 8.0.3.
+        """
         return self.put(f"/api/v1/admin/permission-profiles/{_q(profile_id)}", body or {})
 
     def delete_org_permission_profile(self, profile_id: str, **params: Any) -> Any:
-        """``DELETE /api/v1/admin/permission-profiles/{profile_id}``."""
+        """``DELETE /api/v1/admin/permission-profiles/{profile_id}``.
+
+        Added in FortiAIGate 8.0.3.
+        """
         return self.request(
             "DELETE", f"/api/v1/admin/permission-profiles/{_q(profile_id)}", None, params or None
         )
 
     def org_permission_profile_holders(self, profile_id: str, **params: Any) -> Any:
-        """``GET /api/v1/admin/permission-profiles/{profile_id}/holders``."""
+        """``GET /api/v1/admin/permission-profiles/{profile_id}/holders``.
+
+        Added in FortiAIGate 8.0.3.
+        """
         return self.get(
             f"/api/v1/admin/permission-profiles/{_q(profile_id)}/holders", params or None
         )
 
     def permission_profile_options(self, ws_id: WsRef, **params: Any) -> Any:
-        """``GET /api/v1/admin/workspaces/{ws}/permission-profile-options``."""
+        """``GET /api/v1/admin/workspaces/{ws}/permission-profile-options``.
+
+        Added in FortiAIGate 8.0.3.
+        """
         return self.get(
             f"/api/v1/admin/workspaces/{self._ws(ws_id)}/permission-profile-options", params or None
         )
 
     def access_tokens(self, **params: Any) -> Any:
-        """``GET /api/v1/admin/access-tokens``."""
+        """``GET /api/v1/admin/access-tokens``.
+
+        Added in FortiAIGate 8.0.3.
+        """
         return self.get("/api/v1/admin/access-tokens", params or None)
 
     def create_access_token(self, body: Mapping[str, Any] | None = None) -> Any:
-        """``POST /api/v1/admin/access-tokens``."""
+        """``POST /api/v1/admin/access-tokens``.
+
+        Added in FortiAIGate 8.0.3.
+        """
         return self.post("/api/v1/admin/access-tokens", body)
 
     def update_access_token(self, token_id: str, body: Mapping[str, Any] | None = None) -> Any:
-        """``PATCH /api/v1/admin/access-tokens/{token_id}``."""
+        """``PATCH /api/v1/admin/access-tokens/{token_id}``.
+
+        Added in FortiAIGate 8.0.3.
+        """
         return self.patch(f"/api/v1/admin/access-tokens/{_q(token_id)}", body or {})
 
     def delete_access_token(self, token_id: str, **params: Any) -> Any:
-        """``DELETE /api/v1/admin/access-tokens/{token_id}``."""
+        """``DELETE /api/v1/admin/access-tokens/{token_id}``.
+
+        Added in FortiAIGate 8.0.3.
+        """
         return self.request(
             "DELETE", f"/api/v1/admin/access-tokens/{_q(token_id)}", None, params or None
         )
 
     def regenerate_access_token(self, token_id: str, body: Mapping[str, Any] | None = None) -> Any:
-        """``POST /api/v1/admin/access-tokens/{token_id}/regenerate``."""
+        """``POST /api/v1/admin/access-tokens/{token_id}/regenerate``.
+
+        Added in FortiAIGate 8.0.3.
+        """
         return self.post(f"/api/v1/admin/access-tokens/{_q(token_id)}/regenerate", body)
 
     def revoke_access_token(self, token_id: str, body: Mapping[str, Any] | None = None) -> Any:
-        """``POST /api/v1/admin/access-tokens/{token_id}/revoke``."""
+        """``POST /api/v1/admin/access-tokens/{token_id}/revoke``.
+
+        Added in FortiAIGate 8.0.3.
+        """
         return self.post(f"/api/v1/admin/access-tokens/{_q(token_id)}/revoke", body)
 
     def access_token_scope_options(self, **params: Any) -> Any:
-        """``GET /api/v1/admin/access-tokens/scope-options``."""
+        """``GET /api/v1/admin/access-tokens/scope-options``.
+
+        Added in FortiAIGate 8.0.3.
+        """
         return self.get("/api/v1/admin/access-tokens/scope-options", params or None)
 
     # -- workspaces, members and projects ---------------------------------------
@@ -4525,14 +4747,20 @@ class FortiAIGate:
     def set_member_permission_profile(
         self, ws_id: WsRef, user_id: str, body: Mapping[str, Any] | None = None
     ) -> Any:
-        """``PUT /api/v1/workspaces/{ws}/members/{user_id}/permission-profile``."""
+        """``PUT /api/v1/workspaces/{ws}/members/{user_id}/permission-profile``.
+
+        Added in FortiAIGate 8.0.3.
+        """
         return self.put(
             f"/api/v1/workspaces/{self._ws(ws_id)}/members/{_q(user_id)}/permission-profile",
             body or {},
         )
 
     def member_resources(self, ws_id: WsRef, user_id: str, **params: Any) -> Any:
-        """``GET /api/v1/workspaces/{ws}/members/{user_id}/resources``."""
+        """``GET /api/v1/workspaces/{ws}/members/{user_id}/resources``.
+
+        Added in FortiAIGate 8.0.3.
+        """
         return self.get(
             f"/api/v1/workspaces/{self._ws(ws_id)}/members/{_q(user_id)}/resources", params or None
         )
@@ -4638,7 +4866,10 @@ class FortiAIGate:
         return self.get("/api/v1/admin/provider-catalog", params or None)
 
     def fetch_provider_models(self, platform: str, body: Mapping[str, Any] | None = None) -> Any:
-        """``POST /api/v1/admin/provider-catalog/{platform}/fetch-models``."""
+        """``POST /api/v1/admin/provider-catalog/{platform}/fetch-models``.
+
+        Added in FortiAIGate 8.0.3.
+        """
         return self.post(f"/api/v1/admin/provider-catalog/{_q(platform)}/fetch-models", body)
 
     def create_model_group(self, body: Mapping[str, Any] | None = None) -> Any:
@@ -4828,7 +5059,10 @@ class FortiAIGate:
     # -- virtual keys -----------------------------------------------------------
     def virtual_key_secret(self, key_id: str, *, ws_id: WsRef | None = None, **params: Any) -> Any:
         """``GET /api/v1/admin/virtual-keys/{key_id}/secret``
-        With ``ws_id``: the workspace path."""
+        With ``ws_id``: the workspace path.
+
+        Added in FortiAIGate 8.0.3.
+        """
         base = self._scoped("", ws_id)
         return self.get(f"{base}virtual-keys/{_q(key_id)}/secret", params or None)
 
@@ -4858,7 +5092,10 @@ class FortiAIGate:
         self, user_id: str, *, ws_id: WsRef | None = None, **params: Any
     ) -> Any:
         """``GET /api/v1/admin/virtual-keys/owners/{user_id}/resources``
-        With ``ws_id``: the workspace path."""
+        With ``ws_id``: the workspace path.
+
+        Added in FortiAIGate 8.0.3.
+        """
         base = self._scoped("", ws_id)
         return self.get(f"{base}virtual-keys/owners/{_q(user_id)}/resources", params or None)
 
@@ -4877,7 +5114,10 @@ class FortiAIGate:
         return self.get(f"/api/v1/me/virtual-keys/{_q(key_id)}", params or None)
 
     def my_virtual_key_secret(self, key_id: str, **params: Any) -> Any:
-        """``GET /api/v1/me/virtual-keys/{key_id}/secret``."""
+        """``GET /api/v1/me/virtual-keys/{key_id}/secret``.
+
+        Added in FortiAIGate 8.0.3.
+        """
         return self.get(f"/api/v1/me/virtual-keys/{_q(key_id)}/secret", params or None)
 
     def create_my_virtual_key(self, body: Mapping[str, Any] | None = None) -> Any:
@@ -4914,62 +5154,98 @@ class FortiAIGate:
 
     # -- mcp servers and endpoints ----------------------------------------------
     def mcp_servers(self, *, ws_id: WsRef | None = None, **params: Any) -> Any:
-        """``GET /api/v1/admin/mcp-servers`` (with ``ws_id``: the workspace path)."""
+        """``GET /api/v1/admin/mcp-servers`` (with ``ws_id``: the workspace path).
+
+        Added in FortiAIGate 8.0.3.
+        """
         base = self._scoped("", ws_id)
         return self.get(f"{base}mcp-servers", params or None)
 
     def mcp_server(self, server_id: str, *, ws_id: WsRef | None = None, **params: Any) -> Any:
-        """``GET /api/v1/admin/mcp-servers/{server_id}`` (with ``ws_id``: the workspace path)."""
+        """``GET /api/v1/admin/mcp-servers/{server_id}`` (with ``ws_id``: the workspace path).
+
+        Added in FortiAIGate 8.0.3.
+        """
         base = self._scoped("", ws_id)
         return self.get(f"{base}mcp-servers/{_q(server_id)}", params or None)
 
     def mcp_server_options(self, *, ws_id: WsRef | None = None, **params: Any) -> Any:
-        """``GET /api/v1/admin/mcp-servers/options`` (with ``ws_id``: the workspace path)."""
+        """``GET /api/v1/admin/mcp-servers/options`` (with ``ws_id``: the workspace path).
+
+        Added in FortiAIGate 8.0.3.
+        """
         base = self._scoped("", ws_id)
         return self.get(f"{base}mcp-servers/options", params or None)
 
     def create_mcp_server(self, body: Mapping[str, Any] | None = None) -> Any:
-        """``POST /api/v1/admin/mcp-servers``."""
+        """``POST /api/v1/admin/mcp-servers``.
+
+        Added in FortiAIGate 8.0.3.
+        """
         return self.post("/api/v1/admin/mcp-servers", body)
 
     def update_mcp_server(self, server_id: str, body: Mapping[str, Any] | None = None) -> Any:
-        """``PUT /api/v1/admin/mcp-servers/{server_id}``."""
+        """``PUT /api/v1/admin/mcp-servers/{server_id}``.
+
+        Added in FortiAIGate 8.0.3.
+        """
         return self.put(f"/api/v1/admin/mcp-servers/{_q(server_id)}", body or {})
 
     def delete_mcp_server(self, server_id: str, **params: Any) -> Any:
-        """``DELETE /api/v1/admin/mcp-servers/{server_id}``."""
+        """``DELETE /api/v1/admin/mcp-servers/{server_id}``.
+
+        Added in FortiAIGate 8.0.3.
+        """
         return self.request(
             "DELETE", f"/api/v1/admin/mcp-servers/{_q(server_id)}", None, params or None
         )
 
     def connect_mcp_server(self, server_id: str, body: Mapping[str, Any] | None = None) -> Any:
-        """``POST /api/v1/admin/mcp-servers/{server_id}/connect``."""
+        """``POST /api/v1/admin/mcp-servers/{server_id}/connect``.
+
+        Added in FortiAIGate 8.0.3.
+        """
         return self.post(f"/api/v1/admin/mcp-servers/{_q(server_id)}/connect", body)
 
     def disconnect_mcp_server(self, server_id: str, body: Mapping[str, Any] | None = None) -> Any:
-        """``POST /api/v1/admin/mcp-servers/{server_id}/disconnect``."""
+        """``POST /api/v1/admin/mcp-servers/{server_id}/disconnect``.
+
+        Added in FortiAIGate 8.0.3.
+        """
         return self.post(f"/api/v1/admin/mcp-servers/{_q(server_id)}/disconnect", body)
 
     def discover_mcp_server(self, server_id: str, body: Mapping[str, Any] | None = None) -> Any:
-        """``POST /api/v1/admin/mcp-servers/{server_id}/discover``."""
+        """``POST /api/v1/admin/mcp-servers/{server_id}/discover``.
+
+        Added in FortiAIGate 8.0.3.
+        """
         return self.post(f"/api/v1/admin/mcp-servers/{_q(server_id)}/discover", body)
 
     def set_mcp_tool_permissions(
         self, server_id: str, body: Mapping[str, Any] | None = None
     ) -> Any:
-        """``PATCH /api/v1/admin/mcp-servers/{server_id}/tool-permissions``."""
+        """``PATCH /api/v1/admin/mcp-servers/{server_id}/tool-permissions``.
+
+        Added in FortiAIGate 8.0.3.
+        """
         return self.patch(f"/api/v1/admin/mcp-servers/{_q(server_id)}/tool-permissions", body or {})
 
     def set_mcp_resource_permissions(
         self, server_id: str, body: Mapping[str, Any] | None = None
     ) -> Any:
-        """``PATCH /api/v1/admin/mcp-servers/{server_id}/resource-permissions``."""
+        """``PATCH /api/v1/admin/mcp-servers/{server_id}/resource-permissions``.
+
+        Added in FortiAIGate 8.0.3.
+        """
         return self.patch(
             f"/api/v1/admin/mcp-servers/{_q(server_id)}/resource-permissions", body or {}
         )
 
     def mcp_management_catalog(self, server_id: str, **params: Any) -> Any:
-        """``GET /api/v1/admin/mcp-servers/{server_id}/management-catalog``."""
+        """``GET /api/v1/admin/mcp-servers/{server_id}/management-catalog``.
+
+        Added in FortiAIGate 8.0.3.
+        """
         return self.get(
             f"/api/v1/admin/mcp-servers/{_q(server_id)}/management-catalog", params or None
         )
@@ -4977,80 +5253,134 @@ class FortiAIGate:
     def update_mcp_management_catalog(
         self, server_id: str, body: Mapping[str, Any] | None = None
     ) -> Any:
-        """``PUT /api/v1/admin/mcp-servers/{server_id}/management-catalog``."""
+        """``PUT /api/v1/admin/mcp-servers/{server_id}/management-catalog``.
+
+        Added in FortiAIGate 8.0.3.
+        """
         return self.put(f"/api/v1/admin/mcp-servers/{_q(server_id)}/management-catalog", body or {})
 
     def mcp_scans(self, server_id: str, **params: Any) -> Any:
-        """``GET /api/v1/admin/mcp-servers/{server_id}/scans``."""
+        """``GET /api/v1/admin/mcp-servers/{server_id}/scans``.
+
+        Added in FortiAIGate 8.0.3.
+        """
         return self.get(f"/api/v1/admin/mcp-servers/{_q(server_id)}/scans", params or None)
 
     def start_mcp_scan(self, server_id: str, body: Mapping[str, Any] | None = None) -> Any:
-        """``POST /api/v1/admin/mcp-servers/{server_id}/scans``."""
+        """``POST /api/v1/admin/mcp-servers/{server_id}/scans``.
+
+        Added in FortiAIGate 8.0.3.
+        """
         return self.post(f"/api/v1/admin/mcp-servers/{_q(server_id)}/scans", body)
 
     def mcp_scan(self, scan_id: str, **params: Any) -> Any:
-        """``GET /api/v1/admin/mcp-scans/{scan_id}``."""
+        """``GET /api/v1/admin/mcp-scans/{scan_id}``.
+
+        Added in FortiAIGate 8.0.3.
+        """
         return self.get(f"/api/v1/admin/mcp-scans/{_q(scan_id)}", params or None)
 
     def mcp_server_settings(self, **params: Any) -> Any:
-        """``GET /api/v1/admin/mcp-server-settings``."""
+        """``GET /api/v1/admin/mcp-server-settings``.
+
+        Added in FortiAIGate 8.0.3.
+        """
         return self.get("/api/v1/admin/mcp-server-settings", params or None)
 
     def update_mcp_server_settings(self, body: Mapping[str, Any] | None = None) -> Any:
-        """``PUT /api/v1/admin/mcp-server-settings``."""
+        """``PUT /api/v1/admin/mcp-server-settings``.
+
+        Added in FortiAIGate 8.0.3.
+        """
         return self.put("/api/v1/admin/mcp-server-settings", body or {})
 
     def entra_obo_settings(self, **params: Any) -> Any:
-        """``GET /api/v1/admin/mcp-servers/entra-obo-settings``."""
+        """``GET /api/v1/admin/mcp-servers/entra-obo-settings``.
+
+        Added in FortiAIGate 8.0.3.
+        """
         return self.get("/api/v1/admin/mcp-servers/entra-obo-settings", params or None)
 
     def update_entra_obo_settings(self, body: Mapping[str, Any] | None = None) -> Any:
-        """``PUT /api/v1/admin/mcp-servers/entra-obo-settings``."""
+        """``PUT /api/v1/admin/mcp-servers/entra-obo-settings``.
+
+        Added in FortiAIGate 8.0.3.
+        """
         return self.put("/api/v1/admin/mcp-servers/entra-obo-settings", body or {})
 
     def my_mcp_servers(self, **params: Any) -> Any:
-        """``GET /api/v1/me/mcp-servers``."""
+        """``GET /api/v1/me/mcp-servers``.
+
+        Added in FortiAIGate 8.0.3.
+        """
         return self.get("/api/v1/me/mcp-servers", params or None)
 
     def my_mcp_server(self, server_id: str, **params: Any) -> Any:
-        """``GET /api/v1/me/mcp-servers/{server_id}``."""
+        """``GET /api/v1/me/mcp-servers/{server_id}``.
+
+        Added in FortiAIGate 8.0.3.
+        """
         return self.get(f"/api/v1/me/mcp-servers/{_q(server_id)}", params or None)
 
     def my_mcp_server_options(self, **params: Any) -> Any:
-        """``GET /api/v1/me/mcp-servers/options``."""
+        """``GET /api/v1/me/mcp-servers/options``.
+
+        Added in FortiAIGate 8.0.3.
+        """
         return self.get("/api/v1/me/mcp-servers/options", params or None)
 
     def connect_my_mcp_server(self, server_id: str, body: Mapping[str, Any] | None = None) -> Any:
-        """``POST /api/v1/me/mcp-servers/{server_id}/connect``."""
+        """``POST /api/v1/me/mcp-servers/{server_id}/connect``.
+
+        Added in FortiAIGate 8.0.3.
+        """
         return self.post(f"/api/v1/me/mcp-servers/{_q(server_id)}/connect", body)
 
     def disconnect_my_mcp_server(
         self, server_id: str, body: Mapping[str, Any] | None = None
     ) -> Any:
-        """``POST /api/v1/me/mcp-servers/{server_id}/disconnect``."""
+        """``POST /api/v1/me/mcp-servers/{server_id}/disconnect``.
+
+        Added in FortiAIGate 8.0.3.
+        """
         return self.post(f"/api/v1/me/mcp-servers/{_q(server_id)}/disconnect", body)
 
     def mcp_endpoints(self, *, ws_id: WsRef | None = None, **params: Any) -> Any:
-        """``GET /api/v1/admin/mcp-endpoints`` (with ``ws_id``: the workspace path)."""
+        """``GET /api/v1/admin/mcp-endpoints`` (with ``ws_id``: the workspace path).
+
+        Added in FortiAIGate 8.0.3.
+        """
         base = self._scoped("", ws_id)
         return self.get(f"{base}mcp-endpoints", params or None)
 
     def mcp_endpoint(self, endpoint_id: str, *, ws_id: WsRef | None = None, **params: Any) -> Any:
         """``GET /api/v1/admin/mcp-endpoints/{endpoint_id}``
-        With ``ws_id``: the workspace path."""
+        With ``ws_id``: the workspace path.
+
+        Added in FortiAIGate 8.0.3.
+        """
         base = self._scoped("", ws_id)
         return self.get(f"{base}mcp-endpoints/{_q(endpoint_id)}", params or None)
 
     def create_mcp_endpoint(self, body: Mapping[str, Any] | None = None) -> Any:
-        """``POST /api/v1/admin/mcp-endpoints``."""
+        """``POST /api/v1/admin/mcp-endpoints``.
+
+        Added in FortiAIGate 8.0.3.
+        """
         return self.post("/api/v1/admin/mcp-endpoints", body)
 
     def update_mcp_endpoint(self, endpoint_id: str, body: Mapping[str, Any] | None = None) -> Any:
-        """``PUT /api/v1/admin/mcp-endpoints/{endpoint_id}``."""
+        """``PUT /api/v1/admin/mcp-endpoints/{endpoint_id}``.
+
+        Added in FortiAIGate 8.0.3.
+        """
         return self.put(f"/api/v1/admin/mcp-endpoints/{_q(endpoint_id)}", body or {})
 
     def delete_mcp_endpoint(self, endpoint_id: str, **params: Any) -> Any:
-        """``DELETE /api/v1/admin/mcp-endpoints/{endpoint_id}``."""
+        """``DELETE /api/v1/admin/mcp-endpoints/{endpoint_id}``.
+
+        Added in FortiAIGate 8.0.3.
+        """
         return self.request(
             "DELETE", f"/api/v1/admin/mcp-endpoints/{_q(endpoint_id)}", None, params or None
         )
@@ -5058,19 +5388,28 @@ class FortiAIGate:
     def set_mcp_endpoint_servers(
         self, endpoint_id: str, body: Mapping[str, Any] | None = None
     ) -> Any:
-        """``PUT /api/v1/admin/mcp-endpoints/{endpoint_id}/mcp-servers``."""
+        """``PUT /api/v1/admin/mcp-endpoints/{endpoint_id}/mcp-servers``.
+
+        Added in FortiAIGate 8.0.3.
+        """
         return self.put(f"/api/v1/admin/mcp-endpoints/{_q(endpoint_id)}/mcp-servers", body or {})
 
     def create_mcp_oauth_client(
         self, endpoint_id: str, body: Mapping[str, Any] | None = None
     ) -> Any:
-        """``POST /api/v1/admin/mcp-endpoints/{endpoint_id}/oauth-clients``."""
+        """``POST /api/v1/admin/mcp-endpoints/{endpoint_id}/oauth-clients``.
+
+        Added in FortiAIGate 8.0.3.
+        """
         return self.post(f"/api/v1/admin/mcp-endpoints/{_q(endpoint_id)}/oauth-clients", body)
 
     def delete_mcp_oauth_client(
         self, endpoint_id: str, client_record_id: str, **params: Any
     ) -> Any:
-        """``DELETE /api/v1/admin/mcp-endpoints/{endpoint_id}/oauth-clients/{client_record_id}``."""
+        """``DELETE /api/v1/admin/mcp-endpoints/{endpoint_id}/oauth-clients/{client_record_id}``.
+
+        Added in FortiAIGate 8.0.3.
+        """
         return self.request(
             "DELETE",
             f"/api/v1/admin/mcp-endpoints/{_q(endpoint_id)}/oauth-clients/{_q(client_record_id)}",
@@ -5079,160 +5418,259 @@ class FortiAIGate:
         )
 
     def mcp_oauth_client(self, client_id: str, **params: Any) -> Any:
-        """``GET /api/v1/admin/mcp-endpoints/oauth-clients/{client_id}``."""
+        """``GET /api/v1/admin/mcp-endpoints/oauth-clients/{client_id}``.
+
+        Added in FortiAIGate 8.0.3.
+        """
         return self.get(
             f"/api/v1/admin/mcp-endpoints/oauth-clients/{_q(client_id)}", params or None
         )
 
     def mcp_endpoint_server_options(self, **params: Any) -> Any:
-        """``GET /api/v1/admin/mcp-endpoints/mcp-servers``."""
+        """``GET /api/v1/admin/mcp-endpoints/mcp-servers``.
+
+        Added in FortiAIGate 8.0.3.
+        """
         return self.get("/api/v1/admin/mcp-endpoints/mcp-servers", params or None)
 
     def mcp_endpoint_workspace_options(self, **params: Any) -> Any:
-        """``GET /api/v1/admin/mcp-endpoints/workspaces``."""
+        """``GET /api/v1/admin/mcp-endpoints/workspaces``.
+
+        Added in FortiAIGate 8.0.3.
+        """
         return self.get("/api/v1/admin/mcp-endpoints/workspaces", params or None)
 
     def my_mcp_endpoints(self, **params: Any) -> Any:
-        """``GET /api/v1/me/mcp-endpoints``."""
+        """``GET /api/v1/me/mcp-endpoints``.
+
+        Added in FortiAIGate 8.0.3.
+        """
         return self.get("/api/v1/me/mcp-endpoints", params or None)
 
     def my_mcp_endpoint(self, endpoint_id: str, **params: Any) -> Any:
-        """``GET /api/v1/me/mcp-endpoints/{endpoint_id}``."""
+        """``GET /api/v1/me/mcp-endpoints/{endpoint_id}``.
+
+        Added in FortiAIGate 8.0.3.
+        """
         return self.get(f"/api/v1/me/mcp-endpoints/{_q(endpoint_id)}", params or None)
 
     def my_mcp_oauth_client(self, client_id: str, **params: Any) -> Any:
-        """``GET /api/v1/me/mcp-endpoints/oauth-clients/{client_id}``."""
+        """``GET /api/v1/me/mcp-endpoints/oauth-clients/{client_id}``.
+
+        Added in FortiAIGate 8.0.3.
+        """
         return self.get(f"/api/v1/me/mcp-endpoints/oauth-clients/{_q(client_id)}", params or None)
 
     # -- agents and action (agent) policies -------------------------------------
     def agents(self, *, ws_id: WsRef | None = None, **params: Any) -> Any:
-        """``GET /api/v1/admin/agents`` (with ``ws_id``: the workspace path)."""
+        """``GET /api/v1/admin/agents`` (with ``ws_id``: the workspace path).
+
+        Added in FortiAIGate 8.0.3.
+        """
         base = self._scoped("", ws_id)
         return self.get(f"{base}agents", params or None)
 
     def agent(self, agent_id: str, *, ws_id: WsRef | None = None, **params: Any) -> Any:
-        """``GET /api/v1/admin/agents/{agent_id}`` (with ``ws_id``: the workspace path)."""
+        """``GET /api/v1/admin/agents/{agent_id}`` (with ``ws_id``: the workspace path).
+
+        Added in FortiAIGate 8.0.3.
+        """
         base = self._scoped("", ws_id)
         return self.get(f"{base}agents/{_q(agent_id)}", params or None)
 
     def create_agent(
         self, body: Mapping[str, Any] | None = None, *, ws_id: WsRef | None = None
     ) -> Any:
-        """``POST /api/v1/admin/agents`` (with ``ws_id``: the workspace path)."""
+        """``POST /api/v1/admin/agents`` (with ``ws_id``: the workspace path).
+
+        Added in FortiAIGate 8.0.3.
+        """
         base = self._scoped("", ws_id)
         return self.post(f"{base}agents", body)
 
     def update_agent(
         self, agent_id: str, body: Mapping[str, Any] | None = None, *, ws_id: WsRef | None = None
     ) -> Any:
-        """``PUT /api/v1/admin/agents/{agent_id}`` (with ``ws_id``: the workspace path)."""
+        """``PUT /api/v1/admin/agents/{agent_id}`` (with ``ws_id``: the workspace path).
+
+        Added in FortiAIGate 8.0.3.
+        """
         base = self._scoped("", ws_id)
         return self.put(f"{base}agents/{_q(agent_id)}", body or {})
 
     def delete_agent(self, agent_id: str, *, ws_id: WsRef | None = None, **params: Any) -> Any:
-        """``DELETE /api/v1/admin/agents/{agent_id}`` (with ``ws_id``: the workspace path)."""
+        """``DELETE /api/v1/admin/agents/{agent_id}`` (with ``ws_id``: the workspace path).
+
+        Added in FortiAIGate 8.0.3.
+        """
         base = self._scoped("", ws_id)
         return self.request("DELETE", f"{base}agents/{_q(agent_id)}", None, params or None)
 
     def agent_policy_options(self, *, ws_id: WsRef | None = None, **params: Any) -> Any:
-        """``GET /api/v1/admin/agents/agent-policies`` (with ``ws_id``: the workspace path)."""
+        """``GET /api/v1/admin/agents/agent-policies`` (with ``ws_id``: the workspace path).
+
+        Added in FortiAIGate 8.0.3.
+        """
         base = self._scoped("", ws_id)
         return self.get(f"{base}agents/agent-policies", params or None)
 
     def agent_llm_policy_options(self, *, ws_id: WsRef | None = None, **params: Any) -> Any:
-        """``GET /api/v1/admin/agents/llm-policies`` (with ``ws_id``: the workspace path)."""
+        """``GET /api/v1/admin/agents/llm-policies`` (with ``ws_id``: the workspace path).
+
+        Added in FortiAIGate 8.0.3.
+        """
         base = self._scoped("", ws_id)
         return self.get(f"{base}agents/llm-policies", params or None)
 
     def agent_endpoint_options(self, *, ws_id: WsRef | None = None, **params: Any) -> Any:
-        """``GET /api/v1/admin/agents/mcp-endpoints`` (with ``ws_id``: the workspace path)."""
+        """``GET /api/v1/admin/agents/mcp-endpoints`` (with ``ws_id``: the workspace path).
+
+        Added in FortiAIGate 8.0.3.
+        """
         base = self._scoped("", ws_id)
         return self.get(f"{base}agents/mcp-endpoints", params or None)
 
     def agent_server_options(self, *, ws_id: WsRef | None = None, **params: Any) -> Any:
-        """``GET /api/v1/admin/agents/mcp-servers`` (with ``ws_id``: the workspace path)."""
+        """``GET /api/v1/admin/agents/mcp-servers`` (with ``ws_id``: the workspace path).
+
+        Added in FortiAIGate 8.0.3.
+        """
         base = self._scoped("", ws_id)
         return self.get(f"{base}agents/mcp-servers", params or None)
 
     def agent_model_options(self, *, ws_id: WsRef | None = None, **params: Any) -> Any:
-        """``GET /api/v1/admin/agents/models`` (with ``ws_id``: the workspace path)."""
+        """``GET /api/v1/admin/agents/models`` (with ``ws_id``: the workspace path).
+
+        Added in FortiAIGate 8.0.3.
+        """
         base = self._scoped("", ws_id)
         return self.get(f"{base}agents/models", params or None)
 
     def agent_workspace_options(self, *, ws_id: WsRef | None = None, **params: Any) -> Any:
-        """``GET /api/v1/admin/agents/workspaces`` (with ``ws_id``: the workspace path)."""
+        """``GET /api/v1/admin/agents/workspaces`` (with ``ws_id``: the workspace path).
+
+        Added in FortiAIGate 8.0.3.
+        """
         base = self._scoped("", ws_id)
         return self.get(f"{base}agents/workspaces", params or None)
 
     def agent_user_options(self, user_id: str, **params: Any) -> Any:
-        """``GET /api/v1/admin/agents/users/{user_id}``."""
+        """``GET /api/v1/admin/agents/users/{user_id}``.
+
+        Added in FortiAIGate 8.0.3.
+        """
         return self.get(f"/api/v1/admin/agents/users/{_q(user_id)}", params or None)
 
     def my_agents(self, **params: Any) -> Any:
-        """``GET /api/v1/me/agents``."""
+        """``GET /api/v1/me/agents``.
+
+        Added in FortiAIGate 8.0.3.
+        """
         return self.get("/api/v1/me/agents", params or None)
 
     def my_agent(self, agent_id: str, **params: Any) -> Any:
-        """``GET /api/v1/me/agents/{agent_id}``."""
+        """``GET /api/v1/me/agents/{agent_id}``.
+
+        Added in FortiAIGate 8.0.3.
+        """
         return self.get(f"/api/v1/me/agents/{_q(agent_id)}", params or None)
 
     def create_my_agent(self, body: Mapping[str, Any] | None = None) -> Any:
-        """``POST /api/v1/me/agents``."""
+        """``POST /api/v1/me/agents``.
+
+        Added in FortiAIGate 8.0.3.
+        """
         return self.post("/api/v1/me/agents", body)
 
     def update_my_agent(self, agent_id: str, body: Mapping[str, Any] | None = None) -> Any:
-        """``PUT /api/v1/me/agents/{agent_id}``."""
+        """``PUT /api/v1/me/agents/{agent_id}``.
+
+        Added in FortiAIGate 8.0.3.
+        """
         return self.put(f"/api/v1/me/agents/{_q(agent_id)}", body or {})
 
     def delete_my_agent(self, agent_id: str, **params: Any) -> Any:
-        """``DELETE /api/v1/me/agents/{agent_id}``."""
+        """``DELETE /api/v1/me/agents/{agent_id}``.
+
+        Added in FortiAIGate 8.0.3.
+        """
         return self.request("DELETE", f"/api/v1/me/agents/{_q(agent_id)}", None, params or None)
 
     def my_agent_policy_options(self, **params: Any) -> Any:
-        """``GET /api/v1/me/agents/agent-policies``."""
+        """``GET /api/v1/me/agents/agent-policies``.
+
+        Added in FortiAIGate 8.0.3.
+        """
         return self.get("/api/v1/me/agents/agent-policies", params or None)
 
     def my_agent_llm_policy_options(self, **params: Any) -> Any:
-        """``GET /api/v1/me/agents/llm-policies``."""
+        """``GET /api/v1/me/agents/llm-policies``.
+
+        Added in FortiAIGate 8.0.3.
+        """
         return self.get("/api/v1/me/agents/llm-policies", params or None)
 
     def my_agent_endpoint_options(self, **params: Any) -> Any:
-        """``GET /api/v1/me/agents/mcp-endpoints``."""
+        """``GET /api/v1/me/agents/mcp-endpoints``.
+
+        Added in FortiAIGate 8.0.3.
+        """
         return self.get("/api/v1/me/agents/mcp-endpoints", params or None)
 
     def my_agent_server_options(self, **params: Any) -> Any:
-        """``GET /api/v1/me/agents/mcp-servers``."""
+        """``GET /api/v1/me/agents/mcp-servers``.
+
+        Added in FortiAIGate 8.0.3.
+        """
         return self.get("/api/v1/me/agents/mcp-servers", params or None)
 
     def my_agent_model_options(self, **params: Any) -> Any:
-        """``GET /api/v1/me/agents/models``."""
+        """``GET /api/v1/me/agents/models``.
+
+        Added in FortiAIGate 8.0.3.
+        """
         return self.get("/api/v1/me/agents/models", params or None)
 
     def my_agent_workspace_options(self, **params: Any) -> Any:
-        """``GET /api/v1/me/agents/workspaces``."""
+        """``GET /api/v1/me/agents/workspaces``.
+
+        Added in FortiAIGate 8.0.3.
+        """
         return self.get("/api/v1/me/agents/workspaces", params or None)
 
     def agent_policies(self, *, ws_id: WsRef | None = None, **params: Any) -> Any:
-        """``GET /api/v1/admin/agent-policies`` (with ``ws_id``: the workspace path)."""
+        """``GET /api/v1/admin/agent-policies`` (with ``ws_id``: the workspace path).
+
+        Added in FortiAIGate 8.0.3.
+        """
         base = self._scoped("", ws_id)
         return self.get(f"{base}agent-policies", params or None)
 
     def agent_policy(self, policy_id: str, *, ws_id: WsRef | None = None, **params: Any) -> Any:
-        """``GET /api/v1/admin/agent-policies/{policy_id}`` (with ``ws_id``: the workspace path)."""
+        """``GET /api/v1/admin/agent-policies/{policy_id}`` (with ``ws_id``: the workspace path).
+
+        Added in FortiAIGate 8.0.3.
+        """
         base = self._scoped("", ws_id)
         return self.get(f"{base}agent-policies/{_q(policy_id)}", params or None)
 
     def create_agent_policy(
         self, body: Mapping[str, Any] | None = None, *, ws_id: WsRef | None = None
     ) -> Any:
-        """``POST /api/v1/admin/agent-policies`` (with ``ws_id``: the workspace path)."""
+        """``POST /api/v1/admin/agent-policies`` (with ``ws_id``: the workspace path).
+
+        Added in FortiAIGate 8.0.3.
+        """
         base = self._scoped("", ws_id)
         return self.post(f"{base}agent-policies", body)
 
     def update_agent_policy(
         self, policy_id: str, body: Mapping[str, Any] | None = None, *, ws_id: WsRef | None = None
     ) -> Any:
-        """``PUT /api/v1/admin/agent-policies/{policy_id}`` (with ``ws_id``: the workspace path)."""
+        """``PUT /api/v1/admin/agent-policies/{policy_id}`` (with ``ws_id``: the workspace path).
+
+        Added in FortiAIGate 8.0.3.
+        """
         base = self._scoped("", ws_id)
         return self.put(f"{base}agent-policies/{_q(policy_id)}", body or {})
 
@@ -5240,39 +5678,60 @@ class FortiAIGate:
         self, policy_id: str, *, ws_id: WsRef | None = None, **params: Any
     ) -> Any:
         """``DELETE /api/v1/admin/agent-policies/{policy_id}``
-        With ``ws_id``: the workspace path."""
+        With ``ws_id``: the workspace path.
+
+        Added in FortiAIGate 8.0.3.
+        """
         base = self._scoped("", ws_id)
         return self.request("DELETE", f"{base}agent-policies/{_q(policy_id)}", None, params or None)
 
     def action_policy_guardrail_options(self, *, ws_id: WsRef | None = None, **params: Any) -> Any:
-        """``GET /api/v1/admin/agent-policies/guardrails`` (with ``ws_id``: the workspace path)."""
+        """``GET /api/v1/admin/agent-policies/guardrails`` (with ``ws_id``: the workspace path).
+
+        Added in FortiAIGate 8.0.3.
+        """
         base = self._scoped("", ws_id)
         return self.get(f"{base}agent-policies/guardrails", params or None)
 
     def action_policy_endpoint_options(self, *, ws_id: WsRef | None = None, **params: Any) -> Any:
         """``GET /api/v1/admin/agent-policies/mcp-endpoints``
-        With ``ws_id``: the workspace path."""
+        With ``ws_id``: the workspace path.
+
+        Added in FortiAIGate 8.0.3.
+        """
         base = self._scoped("", ws_id)
         return self.get(f"{base}agent-policies/mcp-endpoints", params or None)
 
     def action_policy_workspace_options(self, *, ws_id: WsRef | None = None, **params: Any) -> Any:
-        """``GET /api/v1/admin/agent-policies/workspaces`` (with ``ws_id``: the workspace path)."""
+        """``GET /api/v1/admin/agent-policies/workspaces`` (with ``ws_id``: the workspace path).
+
+        Added in FortiAIGate 8.0.3.
+        """
         base = self._scoped("", ws_id)
         return self.get(f"{base}agent-policies/workspaces", params or None)
 
     def trajectories(self, *, ws_id: WsRef | None = None, **params: Any) -> Any:
-        """``GET /api/v1/admin/trajectories`` (with ``ws_id``: the workspace path)."""
+        """``GET /api/v1/admin/trajectories`` (with ``ws_id``: the workspace path).
+
+        Added in FortiAIGate 8.0.3.
+        """
         base = self._scoped("", ws_id)
         return self.get(f"{base}trajectories", params or None)
 
     def trajectory(self, identity: str, *, ws_id: WsRef | None = None, **params: Any) -> Any:
-        """``GET /api/v1/admin/trajectories/{identity}`` (with ``ws_id``: the workspace path)."""
+        """``GET /api/v1/admin/trajectories/{identity}`` (with ``ws_id``: the workspace path).
+
+        Added in FortiAIGate 8.0.3.
+        """
         base = self._scoped("", ws_id)
         return self.get(f"{base}trajectories/{_q(identity)}", params or None)
 
     def trajectory_activity(self, *, ws_id: WsRef | None = None, **params: Any) -> Any:
         """``GET /api/v1/admin/trajectories/activity/snapshot``
-        With ``ws_id``: the workspace path."""
+        With ``ws_id``: the workspace path.
+
+        Added in FortiAIGate 8.0.3.
+        """
         base = self._scoped("", ws_id)
         return self.get(f"{base}trajectories/activity/snapshot", params or None)
 
@@ -5280,7 +5739,10 @@ class FortiAIGate:
         self, identity: str, *, ws_id: WsRef | None = None, **params: Any
     ) -> Any:
         """``GET /api/v1/admin/trajectories/{identity}/approvals``
-        With ``ws_id``: the workspace path."""
+        With ``ws_id``: the workspace path.
+
+        Added in FortiAIGate 8.0.3.
+        """
         base = self._scoped("", ws_id)
         return self.get(f"{base}trajectories/{_q(identity)}/approvals", params or None)
 
@@ -5288,7 +5750,10 @@ class FortiAIGate:
         self, identity: str, body: Mapping[str, Any] | None = None, *, ws_id: WsRef | None = None
     ) -> Any:
         """``POST /api/v1/admin/trajectories/{identity}/approvals/decisions``
-        With ``ws_id``: the workspace path."""
+        With ``ws_id``: the workspace path.
+
+        Added in FortiAIGate 8.0.3.
+        """
         base = self._scoped("", ws_id)
         return self.post(f"{base}trajectories/{_q(identity)}/approvals/decisions", body)
 
@@ -5296,7 +5761,10 @@ class FortiAIGate:
         self, identity: str, *, ws_id: WsRef | None = None, **params: Any
     ) -> Any:
         """``GET /api/v1/admin/trajectories/{identity}/sessions``
-        With ``ws_id``: the workspace path."""
+        With ``ws_id``: the workspace path.
+
+        Added in FortiAIGate 8.0.3.
+        """
         base = self._scoped("", ws_id)
         return self.get(f"{base}trajectories/{_q(identity)}/sessions", params or None)
 
@@ -5304,68 +5772,113 @@ class FortiAIGate:
         self, identity: str, session: str, *, ws_id: WsRef | None = None, **params: Any
     ) -> Any:
         """``GET /api/v1/admin/trajectories/{identity}/sessions/{session}``
-        With ``ws_id``: the workspace path."""
+        With ``ws_id``: the workspace path.
+
+        Added in FortiAIGate 8.0.3.
+        """
         base = self._scoped("", ws_id)
         return self.get(f"{base}trajectories/{_q(identity)}/sessions/{_q(session)}", params or None)
 
     def aispm_posture(self, **params: Any) -> Any:
-        """``GET /api/v1/admin/aispm/posture``."""
+        """``GET /api/v1/admin/aispm/posture``.
+
+        Added in FortiAIGate 8.0.3.
+        """
         return self.get("/api/v1/admin/aispm/posture", params or None)
 
     def aispm_blocks(self, **params: Any) -> Any:
-        """``GET /api/v1/admin/aispm/blocks``."""
+        """``GET /api/v1/admin/aispm/blocks``.
+
+        Added in FortiAIGate 8.0.3.
+        """
         return self.get("/api/v1/admin/aispm/blocks", params or None)
 
     def aispm_recent_traffic(self, **params: Any) -> Any:
-        """``GET /api/v1/admin/aispm/recent-traffic``."""
+        """``GET /api/v1/admin/aispm/recent-traffic``.
+
+        Added in FortiAIGate 8.0.3.
+        """
         return self.get("/api/v1/admin/aispm/recent-traffic", params or None)
 
     # -- logs, reporting and log forwarding -------------------------------------
     def mcp_logs(self, *, ws_id: WsRef | None = None, **params: Any) -> Any:
-        """``GET /api/v1/admin/mcp-logs`` (with ``ws_id``: the workspace path)."""
+        """``GET /api/v1/admin/mcp-logs`` (with ``ws_id``: the workspace path).
+
+        Added in FortiAIGate 8.0.3.
+        """
         base = self._scoped("", ws_id)
         return self.get(f"{base}mcp-logs", params or None)
 
     def mcp_log(self, uuid: str, *, ws_id: WsRef | None = None, **params: Any) -> Any:
-        """``GET /api/v1/admin/mcp-logs/{uuid}`` (with ``ws_id``: the workspace path)."""
+        """``GET /api/v1/admin/mcp-logs/{uuid}`` (with ``ws_id``: the workspace path).
+
+        Added in FortiAIGate 8.0.3.
+        """
         base = self._scoped("", ws_id)
         return self.get(f"{base}mcp-logs/{_q(uuid)}", params or None)
 
     def mcp_log_filter_options(self, *, ws_id: WsRef | None = None, **params: Any) -> Any:
-        """``GET /api/v1/admin/mcp-logs/filter-options`` (with ``ws_id``: the workspace path)."""
+        """``GET /api/v1/admin/mcp-logs/filter-options`` (with ``ws_id``: the workspace path).
+
+        Added in FortiAIGate 8.0.3.
+        """
         base = self._scoped("", ws_id)
         return self.get(f"{base}mcp-logs/filter-options", params or None)
 
     def mcp_events(self, **params: Any) -> Any:
-        """``GET /api/v1/admin/mcp-observability/events``."""
+        """``GET /api/v1/admin/mcp-observability/events``.
+
+        Added in FortiAIGate 8.0.3.
+        """
         return self.get("/api/v1/admin/mcp-observability/events", params or None)
 
     def mcp_event_filter_options(self, **params: Any) -> Any:
-        """``GET /api/v1/admin/mcp-observability/filter-options``."""
+        """``GET /api/v1/admin/mcp-observability/filter-options``.
+
+        Added in FortiAIGate 8.0.3.
+        """
         return self.get("/api/v1/admin/mcp-observability/filter-options", params or None)
 
     def mcp_summary(self, **params: Any) -> Any:
-        """``GET /api/v1/admin/mcp-observability/summary``."""
+        """``GET /api/v1/admin/mcp-observability/summary``.
+
+        Added in FortiAIGate 8.0.3.
+        """
         return self.get("/api/v1/admin/mcp-observability/summary", params or None)
 
     def fabric_logs(self, **params: Any) -> Any:
-        """``GET /api/v1/admin/fabric-logs``."""
+        """``GET /api/v1/admin/fabric-logs``.
+
+        Added in FortiAIGate 8.0.3.
+        """
         return self.get("/api/v1/admin/fabric-logs", params or None)
 
     def fabric_log(self, uuid: str, **params: Any) -> Any:
-        """``GET /api/v1/admin/fabric-logs/{uuid}``."""
+        """``GET /api/v1/admin/fabric-logs/{uuid}``.
+
+        Added in FortiAIGate 8.0.3.
+        """
         return self.get(f"/api/v1/admin/fabric-logs/{_q(uuid)}", params or None)
 
     def fabric_log_filter_options(self, **params: Any) -> Any:
-        """``GET /api/v1/admin/fabric-logs/filter-options``."""
+        """``GET /api/v1/admin/fabric-logs/filter-options``.
+
+        Added in FortiAIGate 8.0.3.
+        """
         return self.get("/api/v1/admin/fabric-logs/filter-options", params or None)
 
     def fabric_analytics(self, **params: Any) -> Any:
-        """``GET /api/v1/admin/fabric-analytics``."""
+        """``GET /api/v1/admin/fabric-analytics``.
+
+        Added in FortiAIGate 8.0.3.
+        """
         return self.get("/api/v1/admin/fabric-analytics", params or None)
 
     def guardrail_scans(self, **params: Any) -> Any:
-        """``GET /api/v1/admin/usage/guardrail-scans``."""
+        """``GET /api/v1/admin/usage/guardrail-scans``.
+
+        Added in FortiAIGate 8.0.3.
+        """
         return self.get("/api/v1/admin/usage/guardrail-scans", params or None)
 
     def log_destinations(self, **params: Any) -> Any:
@@ -5388,93 +5901,159 @@ class FortiAIGate:
 
     # -- fortigate connectors, icap and devices ---------------------------------
     def icap_settings(self, **params: Any) -> Any:
-        """``GET /api/v1/admin/icap/settings``."""
+        """``GET /api/v1/admin/icap/settings``.
+
+        Added in FortiAIGate 8.0.3.
+        """
         return self.get("/api/v1/admin/icap/settings", params or None)
 
     def update_icap_settings(self, body: Mapping[str, Any] | None = None) -> Any:
-        """``PUT /api/v1/admin/icap/settings``."""
+        """``PUT /api/v1/admin/icap/settings``.
+
+        Added in FortiAIGate 8.0.3.
+        """
         return self.put("/api/v1/admin/icap/settings", body or {})
 
     def icap_fortigates(self, **params: Any) -> Any:
-        """``GET /api/v1/admin/icap/fortigates``."""
+        """``GET /api/v1/admin/icap/fortigates``.
+
+        Added in FortiAIGate 8.0.3.
+        """
         return self.get("/api/v1/admin/icap/fortigates", params or None)
 
     def connector_devices(self, **params: Any) -> Any:
-        """``GET /api/v1/admin/connectors/devices``."""
+        """``GET /api/v1/admin/connectors/devices``.
+
+        Added in FortiAIGate 8.0.3.
+        """
         return self.get("/api/v1/admin/connectors/devices", params or None)
 
     def update_connector_device(self, device_id: str, body: Mapping[str, Any] | None = None) -> Any:
-        """``PATCH /api/v1/admin/connectors/devices/{device_id}``."""
+        """``PATCH /api/v1/admin/connectors/devices/{device_id}``.
+
+        Added in FortiAIGate 8.0.3.
+        """
         return self.patch(f"/api/v1/admin/connectors/devices/{_q(device_id)}", body or {})
 
     def connector_plugins(self, **params: Any) -> Any:
-        """``GET /api/v1/admin/connectors/plugins``."""
+        """``GET /api/v1/admin/connectors/plugins``.
+
+        Added in FortiAIGate 8.0.3.
+        """
         return self.get("/api/v1/admin/connectors/plugins", params or None)
 
     def update_connector_plugin(self, plugin_id: str, body: Mapping[str, Any] | None = None) -> Any:
-        """``PATCH /api/v1/admin/connectors/plugins/{plugin_id}``."""
+        """``PATCH /api/v1/admin/connectors/plugins/{plugin_id}``.
+
+        Added in FortiAIGate 8.0.3.
+        """
         return self.patch(f"/api/v1/admin/connectors/plugins/{_q(plugin_id)}", body or {})
 
     def connector_auth_sessions(self, **params: Any) -> Any:
-        """``GET /api/v1/admin/connectors/plugins/auth-sessions``."""
+        """``GET /api/v1/admin/connectors/plugins/auth-sessions``.
+
+        Added in FortiAIGate 8.0.3.
+        """
         return self.get("/api/v1/admin/connectors/plugins/auth-sessions", params or None)
 
     def connector_applications(self, **params: Any) -> Any:
-        """``GET /api/v1/admin/connectors/applications``."""
+        """``GET /api/v1/admin/connectors/applications``.
+
+        Added in FortiAIGate 8.0.3.
+        """
         return self.get("/api/v1/admin/connectors/applications", params or None)
 
     def create_connector_application(self, body: Mapping[str, Any] | None = None) -> Any:
-        """``POST /api/v1/admin/connectors/applications``."""
+        """``POST /api/v1/admin/connectors/applications``.
+
+        Added in FortiAIGate 8.0.3.
+        """
         return self.post("/api/v1/admin/connectors/applications", body)
 
     def update_connector_application(
         self, application_id: str, body: Mapping[str, Any] | None = None
     ) -> Any:
-        """``PATCH /api/v1/admin/connectors/applications/{application_id}``."""
+        """``PATCH /api/v1/admin/connectors/applications/{application_id}``.
+
+        Added in FortiAIGate 8.0.3.
+        """
         return self.patch(f"/api/v1/admin/connectors/applications/{_q(application_id)}", body or {})
 
     def delete_connector_applications(self, body: Mapping[str, Any] | None = None) -> Any:
-        """``POST /api/v1/admin/connectors/applications/bulk-delete``."""
+        """``POST /api/v1/admin/connectors/applications/bulk-delete``.
+
+        Added in FortiAIGate 8.0.3.
+        """
         return self.post("/api/v1/admin/connectors/applications/bulk-delete", body)
 
     def device(self, device_id: str, **params: Any) -> Any:
-        """``GET /api/v1/admin/devices/{device_id}``."""
+        """``GET /api/v1/admin/devices/{device_id}``.
+
+        Added in FortiAIGate 8.0.3.
+        """
         return self.get(f"/api/v1/admin/devices/{_q(device_id)}", params or None)
 
     def update_device(self, device_id: str, body: Mapping[str, Any] | None = None) -> Any:
-        """``PATCH /api/v1/admin/devices/{device_id}``."""
+        """``PATCH /api/v1/admin/devices/{device_id}``.
+
+        Added in FortiAIGate 8.0.3.
+        """
         return self.patch(f"/api/v1/admin/devices/{_q(device_id)}", body or {})
 
     def device_policy(self, **params: Any) -> Any:
-        """``GET /api/v1/admin/devices/policy``."""
+        """``GET /api/v1/admin/devices/policy``.
+
+        Added in FortiAIGate 8.0.3.
+        """
         return self.get("/api/v1/admin/devices/policy", params or None)
 
     def update_device_policy(self, body: Mapping[str, Any] | None = None) -> Any:
-        """``PUT /api/v1/admin/devices/policy``."""
+        """``PUT /api/v1/admin/devices/policy``.
+
+        Added in FortiAIGate 8.0.3.
+        """
         return self.put("/api/v1/admin/devices/policy", body or {})
 
     def device_deployment(self, **params: Any) -> Any:
-        """``GET /api/v1/admin/devices/deployment``."""
+        """``GET /api/v1/admin/devices/deployment``.
+
+        Added in FortiAIGate 8.0.3.
+        """
         return self.get("/api/v1/admin/devices/deployment", params or None)
 
     def device_plugin(self, **params: Any) -> Any:
-        """``GET /api/v1/admin/devices/plugin``."""
+        """``GET /api/v1/admin/devices/plugin``.
+
+        Added in FortiAIGate 8.0.3.
+        """
         return self.get("/api/v1/admin/devices/plugin", params or None)
 
     def update_device_plugin(self, body: Mapping[str, Any] | None = None) -> Any:
-        """``PATCH /api/v1/admin/devices/plugin``."""
+        """``PATCH /api/v1/admin/devices/plugin``.
+
+        Added in FortiAIGate 8.0.3.
+        """
         return self.patch("/api/v1/admin/devices/plugin", body or {})
 
     def configure_device_plugin(self, body: Mapping[str, Any] | None = None) -> Any:
-        """``POST /api/v1/admin/devices/plugin/configure``."""
+        """``POST /api/v1/admin/devices/plugin/configure``.
+
+        Added in FortiAIGate 8.0.3.
+        """
         return self.post("/api/v1/admin/devices/plugin/configure", body)
 
     def device_enrollment_code(self, body: Mapping[str, Any] | None = None) -> Any:
-        """``POST /api/v1/admin/devices/plugin/enrollment-code``."""
+        """``POST /api/v1/admin/devices/plugin/enrollment-code``.
+
+        Added in FortiAIGate 8.0.3.
+        """
         return self.post("/api/v1/admin/devices/plugin/enrollment-code", body)
 
     def delete_device_build(self, platform: str, **params: Any) -> Any:
-        """``DELETE /api/v1/admin/devices/builds/{platform}``."""
+        """``DELETE /api/v1/admin/devices/builds/{platform}``.
+
+        Added in FortiAIGate 8.0.3.
+        """
         return self.request(
             "DELETE", f"/api/v1/admin/devices/builds/{_q(platform)}", None, params or None
         )
@@ -5485,16 +6064,25 @@ class FortiAIGate:
         return self.get(f"/api/v1/admin/workspaces/{self._ws(ws_id)}", params or None)
 
     def org_workspace_members(self, ws_id: WsRef, **params: Any) -> Any:
-        """``GET /api/v1/admin/workspaces/{ws}/members``."""
+        """``GET /api/v1/admin/workspaces/{ws}/members``.
+
+        Added in FortiAIGate 8.0.3.
+        """
         return self.get(f"/api/v1/admin/workspaces/{self._ws(ws_id)}/members", params or None)
 
     # -- workspace permission profiles ------------------------------------------
     def workspace_permission_profiles(self, ws_id: WsRef, **params: Any) -> Any:
-        """``GET /api/v1/workspaces/{ws}/permission-profiles``."""
+        """``GET /api/v1/workspaces/{ws}/permission-profiles``.
+
+        Added in FortiAIGate 8.0.3.
+        """
         return self.get(f"/api/v1/workspaces/{self._ws(ws_id)}/permission-profiles", params or None)
 
     def workspace_permission_profile(self, ws_id: WsRef, profile_id: str, **params: Any) -> Any:
-        """``GET /api/v1/workspaces/{ws}/permission-profiles/{profile_id}``."""
+        """``GET /api/v1/workspaces/{ws}/permission-profiles/{profile_id}``.
+
+        Added in FortiAIGate 8.0.3.
+        """
         return self.get(
             f"/api/v1/workspaces/{self._ws(ws_id)}/permission-profiles/{_q(profile_id)}",
             params or None,
@@ -5503,13 +6091,19 @@ class FortiAIGate:
     def create_workspace_permission_profile(
         self, ws_id: WsRef, body: Mapping[str, Any] | None = None
     ) -> Any:
-        """``POST /api/v1/workspaces/{ws}/permission-profiles``."""
+        """``POST /api/v1/workspaces/{ws}/permission-profiles``.
+
+        Added in FortiAIGate 8.0.3.
+        """
         return self.post(f"/api/v1/workspaces/{self._ws(ws_id)}/permission-profiles", body)
 
     def update_workspace_permission_profile(
         self, ws_id: WsRef, profile_id: str, body: Mapping[str, Any] | None = None
     ) -> Any:
-        """``PUT /api/v1/workspaces/{ws}/permission-profiles/{profile_id}``."""
+        """``PUT /api/v1/workspaces/{ws}/permission-profiles/{profile_id}``.
+
+        Added in FortiAIGate 8.0.3.
+        """
         return self.put(
             f"/api/v1/workspaces/{self._ws(ws_id)}/permission-profiles/{_q(profile_id)}", body or {}
         )
@@ -5517,7 +6111,10 @@ class FortiAIGate:
     def delete_workspace_permission_profile(
         self, ws_id: WsRef, profile_id: str, **params: Any
     ) -> Any:
-        """``DELETE /api/v1/workspaces/{ws}/permission-profiles/{profile_id}``."""
+        """``DELETE /api/v1/workspaces/{ws}/permission-profiles/{profile_id}``.
+
+        Added in FortiAIGate 8.0.3.
+        """
         return self.request(
             "DELETE",
             f"/api/v1/workspaces/{self._ws(ws_id)}/permission-profiles/{_q(profile_id)}",
@@ -5528,7 +6125,10 @@ class FortiAIGate:
     def workspace_permission_profile_holders(
         self, ws_id: WsRef, profile_id: str, **params: Any
     ) -> Any:
-        """``GET /api/v1/workspaces/{ws}/permission-profiles/{profile_id}/holders``."""
+        """``GET /api/v1/workspaces/{ws}/permission-profiles/{profile_id}/holders``.
+
+        Added in FortiAIGate 8.0.3.
+        """
         return self.get(
             f"/api/v1/workspaces/{self._ws(ws_id)}/permission-profiles/{_q(profile_id)}/holders",
             params or None,

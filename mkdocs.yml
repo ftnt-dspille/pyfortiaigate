@@ -75,6 +75,7 @@ markdown_extensions:
 nav:
   - Home: index.md
   - Actions: actions.md
+  - New in FortiAIGate 8.0.3: whats-new-803.md
   - Guide:
       - Authentication & TLS: guide/auth.md
       - Names & re-runnable setup: guide/setup.md
