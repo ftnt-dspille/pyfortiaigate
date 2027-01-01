@@ -6,6 +6,8 @@ All notable changes to this project are documented here. The format follows
 
 ## [Unreleased]
 
+## [0.5.9] - 2027-01-01
+
 ### Added
 
 - Sign in with an 8.0.3 API key: `FortiAIGate(url, api_key=...)` or
