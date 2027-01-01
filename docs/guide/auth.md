@@ -26,6 +26,29 @@ faig = FortiAIGate("https://faig.example.com", token="<token>")
 
 No login and no CSRF exchange; a `401` is raised as-is.
 
+## API key (8.0.3)
+
+```python
+faig = FortiAIGate("https://faig.example.com", api_key="<api-key>")  # or FAIG_API_KEY
+```
+
+No login, no CSRF exchange and no logout. Create keys in the console under
+**API Keys**, or with `create_access_token`; the secret is shown once.
+
+| Key | Reaches |
+|---|---|
+| Full access: `{"name": ..., "access": "full", "expiresInDays": 30}` | All logs and the management API, organization-wide. |
+| Log only: `{"name": ..., "sources": ["gateway"], "allWorkspaces": True}` | `log_access` for the granted sources, nothing else. |
+
+Even a full access key is refused what the appliance keeps for a signed-in
+person ("This operation is not available to API keys"): `me()` and the `my_*`
+calls, system settings, and listing or creating API keys.
+
+```python
+for record in faig.iter_log_access("audit", limit=100):
+    ...
+```
+
 ## Virtual keys are not API credentials
 
 A virtual key (`faig_...`) authenticates on the **gateway** only. Pass it to

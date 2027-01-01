@@ -174,6 +174,7 @@ def _no_sleep(monkeypatch: pytest.MonkeyPatch) -> None:
 def cli_env(fake: FakeFaig, monkeypatch: pytest.MonkeyPatch, tmp_path: Path) -> FakeFaig:
     for var in (
         "FAIG_TOKEN",
+        "FAIG_API_KEY",
         "FAIG_KEY",
         "FAIG_WS",
         "FAIG_CA_BUNDLE",

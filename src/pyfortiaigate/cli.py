@@ -1221,7 +1221,15 @@ def _check_settings(
     ``chat`` never spends a rate-limited request looking it up."""
     rows: list[tuple[str, str, str]] = []
     with FortiAIGate.from_env(env) as c:
-        if env.get("FAIG_USERNAME") or env.get("FAIG_TOKEN"):
+        if env.get("FAIG_API_KEY"):  # a key has no user to name
+            try:
+                c.workspaces()
+                rows.append(("Login", "ok, full access API key", "good"))
+            except FaigError as e:
+                if "only pull logs" not in str(e):
+                    raise
+                rows.append(("Login", "ok, log-only API key", "good"))
+        elif env.get("FAIG_USERNAME") or env.get("FAIG_TOKEN"):
             me = c.me()
             rows.append(("Login", f"ok, {me.get('email') or me.get('username')}", "good"))
             ws = env.get("FAIG_WS")
@@ -1490,7 +1498,7 @@ def main(argv: Sequence[str] | None = None) -> int:
             if not settings.get("FAIG_URL"):
                 print(
                     f"{PROG}: no FAIG_URL: run `{PROG} config init`, or set"
-                    " FAIG_URL (and FAIG_TOKEN or FAIG_USERNAME/FAIG_PASSWORD)",
+                    " FAIG_URL (and FAIG_API_KEY, FAIG_TOKEN or FAIG_USERNAME/FAIG_PASSWORD)",
                     file=sys.stderr,
                 )
                 return 2

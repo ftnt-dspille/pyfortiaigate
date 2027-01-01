@@ -29,6 +29,13 @@ two keys with one name raise `ValueError`; a key can also be given by its
 | [`patch(path, body)`](reference/client.md#pyfortiaigate.FortiAIGate.patch) | `PATCH` | JSON (untyped) |  |
 | [`delete(path)`](reference/client.md#pyfortiaigate.FortiAIGate.delete) | `DELETE` | JSON (untyped) |  |
 
+### Log pull with an API key
+
+| Method | API call |
+|---|---|
+| [`log_access(source)`](reference/client.md#pyfortiaigate.FortiAIGate.log_access) | `GET /api/v1/log-access/logs` |
+| [`iter_log_access(source)`](reference/client.md#pyfortiaigate.FortiAIGate.iter_log_access) | every page of it |
+
 ## Users & invitations
 
 | Method | HTTP | Returns | Notes |

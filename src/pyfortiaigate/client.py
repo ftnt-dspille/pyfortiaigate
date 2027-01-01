@@ -1632,7 +1632,12 @@ class FortiAIGate:
 
     ``FortiAIGate(url, username, password)`` logs in on the first call (the
     login name is the account's EMAIL, or ``admin`` for the built-in admin).
-    ``FortiAIGate(url, token=...)`` uses a bearer token instead. ``verify`` is
+    ``FortiAIGate(url, token=...)`` uses a bearer token instead, and
+    ``FortiAIGate(url, api_key=...)`` signs in with an 8.0.3 API key (sent as
+    ``X-API-KEY``). A *full access* key reaches the management API as an
+    organization administrator, except what the appliance keeps for people (the
+    signed-in user and ``my_*`` calls, system settings, managing API keys); a
+    log key only reads ``log_access``. ``verify`` is
     True (system trust store), a CA bundle path (trust a self-signed appliance
     certificate), or False (no verification; lab use only). ``gateway_url`` is
     the data plane's base when it differs from the management URL.
@@ -1655,6 +1660,7 @@ class FortiAIGate:
         password: str | None = None,
         *,
         token: str | None = None,
+        api_key: str | None = None,
         verify: bool | str = True,
         timeout: float = 60,
         retries: int = 5,
@@ -1670,6 +1676,9 @@ class FortiAIGate:
         self.server_retries = server_retries
         self.rate_limit_wait = rate_limit_wait
         self._token = token
+        self._api_key = api_key or None
+        if self._api_key:  # a key never signs in with a password
+            username = None
         self._creds = (username, password or "") if username else None
         self._logged_in = False
         self._ctx = _ssl_context(verify)
@@ -1687,7 +1696,8 @@ class FortiAIGate:
 
     @classmethod
     def from_env(cls, env: Mapping[str, str] | None = None, **kw: Any) -> FortiAIGate:
-        """FAIG_URL plus FAIG_TOKEN or FAIG_USERNAME/FAIG_PASSWORD. FAIG_CA_BUNDLE
+        """FAIG_URL plus FAIG_API_KEY, FAIG_TOKEN or FAIG_USERNAME/FAIG_PASSWORD
+        (the first one set wins). FAIG_CA_BUNDLE
         trusts a CA file; FAIG_VERIFY_TLS=false turns verification off;
         FAIG_WORKSPACE sets the default workspace.
 
@@ -1703,6 +1713,7 @@ class FortiAIGate:
             env.get("FAIG_USERNAME"),
             env.get("FAIG_PASSWORD"),
             token=env.get("FAIG_TOKEN") or None,
+            api_key=env.get("FAIG_API_KEY") or None,
             verify=verify,
             **{"workspace": env.get("FAIG_WORKSPACE") or None, **kw},
         )
@@ -1835,6 +1846,8 @@ class FortiAIGate:
 
     def _auth_headers(self, method: str) -> tuple[int, str, dict[str, str]]:
         """(status, text, headers): status != 200 means the CSRF fetch failed."""
+        if self._api_key:
+            return 200, "", {"X-API-KEY": self._api_key}
         if self._token:
             return 200, "", {"Authorization": f"Bearer {self._token}"}
         if method == "GET":
@@ -1903,7 +1916,10 @@ class FortiAIGate:
     @property
     def role(self) -> str:
         """The login's org role, read once: ``org_admin``, ``super_admin``,
-        ``org_member``, or the effective ``workspace_admin``/``workspace_member``."""
+        ``org_member``, or the effective ``workspace_admin``/``workspace_member``.
+        ``api_key`` for a client signed in with an API key, which has no user."""
+        if self._api_key:
+            return "api_key"
         if self._role is None:
             self._role = str(self.me().get("role") or "")
         return self._role
@@ -1912,7 +1928,7 @@ class FortiAIGate:
     def org_scope(self) -> bool:
         """True for an organization administrator, whose calls without ``ws_id``
         use the ``/api/v1/admin`` paths; False for a workspace login."""
-        return self.role in ORG_ROLES
+        return bool(self._api_key) or self.role in ORG_ROLES
 
     def default_workspace(self) -> str | None:
         """The workspace a call without ``ws_id`` goes to: the ``workspace``
@@ -1921,7 +1937,9 @@ class FortiAIGate:
         A workspace login in several workspaces must name one."""
         # An unknown role (no ``role`` in the answer) keeps the admin paths.
         workspace_login = bool(self.role) and not self.org_scope
-        if self._default_ws is None and (self._workspace or workspace_login):
+        if self._default_ws is None and self._api_key and self._workspace:
+            self._default_ws = self.resolve_workspace(self._workspace)
+        elif self._default_ws is None and (self._workspace or workspace_login):
             mine = [(str(w.get("id")), str(w.get("workspaceName"))) for w in self.my_workspaces()]
             if self._workspace:
                 found = [wid for wid, name in mine if self._workspace in (wid, name)]
@@ -1942,6 +1960,25 @@ class FortiAIGate:
                     f" ({', '.join(n for _, n in mine) or 'none'}): pass workspace= or ws_id"
                 )
         return self._default_ws
+
+    # -- log pull with an API key (8.0.3) ------------------------------------------
+    def log_access(self, source: str, **params: Any) -> Any:
+        """One page of logs for a SIEM or collector: ``items``, ``hasMore``,
+        ``nextCursor``. ``source`` is ``gateway``, ``mcp``, ``fabric-connector``
+        or ``audit``, and the API key must have been granted it. Other
+        parameters: ``limit``, ``cursor``, ``workspaceFilters``."""
+        query = {"source": source, **params}
+        return self.get("/api/v1/log-access/logs", query)  # pyfsr-gap: FortiAIGate, not FortiSOAR
+
+    def iter_log_access(self, source: str, **params: Any) -> Iterator[dict[str, Any]]:
+        """Every record of ``log_access``, following ``nextCursor``."""
+        cursor = params.pop("cursor", None)
+        while True:
+            page = self.log_access(source, **params, cursor=cursor)
+            yield from page.get("items") or []
+            cursor = page.get("nextCursor")
+            if not page.get("hasMore") or not cursor:
+                return
 
     # -- users & invitations (org admin) -----------------------------------------
     def users(self) -> list[User]:

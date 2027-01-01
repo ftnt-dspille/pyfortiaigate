@@ -35,7 +35,7 @@ pyfortiaigate logs --key student04-key --verdict Block --follow
 ## What it handles for you
 
 - **Auth:** session login (logs in on first call, again when the session
-  expires) or a bearer token; a fresh CSRF token for every mutation.
+  expires), an 8.0.3 API key or a bearer token; a fresh CSRF token for every mutation.
 - **Flaky networks:** transport failures are retried with backoff. A request
   that was never answered is retried for every method; a connection dropped
   after the request went out is retried only for GET, so a mutation is never
