@@ -60,6 +60,7 @@ characters.
 | `FAIG_URL` | FortiAIGate address; anything after the host (such as `/ui`) is ignored |
 | `FAIG_USERNAME`, `FAIG_PASSWORD` | your console login |
 | `FAIG_TOKEN` | a bearer token, instead of a username and password |
+| `FAIG_API_KEY` | an API key (8.0.3), instead of a username and password |
 | `FAIG_WS` | the default `--ws` (pass `--ws ''` for the org-wide view) |
 | `FAIG_KEY` | the default `--key`: a virtual key secret |
 | `FAIG_MODEL` | the default `--model` for `chat` and `scenarios`; `config init` saves your key's model here |

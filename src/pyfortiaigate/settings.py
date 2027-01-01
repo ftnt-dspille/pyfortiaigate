@@ -69,6 +69,7 @@ KNOWN: tuple[Setting, ...] = (
     Setting("FAIG_USERNAME", "console login"),
     Setting("FAIG_PASSWORD", "console password", secret=True),
     Setting("FAIG_TOKEN", "bearer token, instead of a username and password", secret=True),
+    Setting("FAIG_API_KEY", "API key (8.0.3), instead of a username and password", secret=True),
     Setting("FAIG_WS", "default --ws: your workspace name or id"),
     Setting("FAIG_KEY", "default --key: a virtual key secret (faig_...)", secret=True),
     Setting("FAIG_MODEL", "default --model for chat"),

@@ -59,6 +59,7 @@ faig = FortiAIGate.from_env()
 | `FAIG_URL` | Management URL (`https://host`, a bare host, or `https://host/api`) |
 | `FAIG_USERNAME` / `FAIG_PASSWORD` | Session login (the account's email, or `admin`) |
 | `FAIG_TOKEN` | Bearer token instead of a login |
+| `FAIG_API_KEY` | API key (8.0.3) instead of a login |
 | `FAIG_CA_BUNDLE` | CA file that signed the appliance's certificate |
 | `FAIG_VERIFY_TLS` | `false` turns certificate checking off (isolated labs only) |
 

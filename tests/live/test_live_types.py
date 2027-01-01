@@ -29,6 +29,7 @@ pytestmark = [
 ]
 
 WORKSPACE = os.environ.get("FAIG_WRITE_WORKSPACE", "")
+PROVIDER = os.environ.get("FAIG_TEST_PROVIDER", "openai")
 
 
 @pytest.fixture(scope="module")
@@ -139,10 +140,10 @@ def test_write_responses_match(faig: FortiAIGate) -> None:
             faig.test_guardrail("ZEBRA-1234", guardrail_id=gr.id, ws_id=ws),
             returns("test_guardrail"),
         )
-        pol = faig.ensure_policy(ws, f"{run}-pol", [gr.id], [gr.id], provider_ids=["openai"])
+        pol = faig.ensure_policy(ws, f"{run}-pol", [gr.id], [gr.id], provider_ids=[PROVIDER])
         assert_declared(pol.record, P.Policy)
         key = faig.create_virtual_key(
-            ws, f"{run}-key", policy_ids=[pol.id], provider_ids=["openai"]
+            ws, f"{run}-key", policy_ids=[pol.id], provider_ids=[PROVIDER]
         )
         assert_declared(key, returns("create_virtual_key"))
         assert_declared(faig.update_virtual_key(key["id"], rpm=50), returns("update_virtual_key"))

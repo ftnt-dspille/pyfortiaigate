@@ -35,7 +35,7 @@ pyfortiaigate logs --key student04-key --verdict Block --follow
 ## What it handles for you
 
 - **Auth:** session login (logs in on first call, again when the session
-  expires) or a bearer token; a fresh CSRF token for every mutation.
+  expires), an 8.0.3 API key or a bearer token; a fresh CSRF token for every mutation.
 - **Flaky networks:** transport failures are retried with backoff. A request
   that was never answered is retried for every method; a connection dropped
   after the request went out is retried only for GET, so a mutation is never
@@ -52,13 +52,25 @@ pyfortiaigate logs --key student04-key --verdict Block --follow
 
 ## Coverage
 
-Users and invitations, workspaces, detectors (custom and built-in), guardrails
+Users and invitations (8.0.3: the one invite that lands a member in a workspace
+at a permission profile), workspaces, their projects and permission profiles,
+detectors (custom and built-in), guardrails
 (including scan tests), policies, the approval workflow, virtual keys (create,
 update, rotate, revoke), usage and cost reports, guardrail analytics, traffic and
 ICAP logs, the detector Playground, Natural Language detectors, AI providers,
 models and what a key may call, DLP labels, audit logs, and the gateway
 (`check_key`, `available_models`, `chat_completion`, streaming), plus a
 `pyfortiaigate` command line.
+
+Beyond those, **every operation the 8.0.3 web console calls** has a method:
+settings and licensing, sign-in providers, roles and access profiles, API
+tokens, projects, AI providers, model groups and pricing, MCP servers and
+endpoints, agents and action policies, logs, connectors, devices, backup and
+restore. [docs/actions.md](docs/actions.md) lists them all. Where the console
+sends a request body, the method takes that body as a dict; the live tests
+(`tests/live/test_live_console.py`) show a working one for each object kind.
+Some areas answer 404 on a build that does not have the feature. The one call
+left out is the console's live activity stream.
 
 Full reference: **https://ftnt-dspille.github.io/pyfortiaigate/**
 

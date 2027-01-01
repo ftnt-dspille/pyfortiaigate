@@ -42,6 +42,9 @@ The logged-in user.
 | `authType` | str |  |
 | `avatarUrl` | str \| None |  |
 | `memberships` | list\[dict\[str, Any\]\] | `[{"workspaceId", "role"}]`. |
+| `accessProfileIds` | list\[str\] |  |
+| `permissionProfileOverride` | str \| None |  |
+| `roleId` | str \| None |  |
 
 [](){#pyfortiaigate.client.User}
 [](){#pyfortiaigate.User}
@@ -72,6 +75,11 @@ The logged-in user.
 | `customUserBudgetUncapped` | bool |  |
 | `workspaces` | list\[[UserWorkspace](#userworkspace)\] |  |
 | `keys` | list\[Any\] | `user(id)` only. |
+| `accessProfileIds` | list\[str\] |  |
+| `permissionProfileId` | str |  |
+| `permissionProfileOverride` | str \| None |  |
+| `roleId` | str \| None |  |
+| `roleSource` | dict\[str, Any\] |  |
 
 [](){#pyfortiaigate.client.UserWorkspace}
 [](){#pyfortiaigate.UserWorkspace}
@@ -85,6 +93,8 @@ The logged-in user.
 | `budget` | float \| None |  |
 | `spend` | float |  |
 | `orgCycleSpend` | float |  |
+| `permissionProfileId` | str |  |
+| `source` | dict\[str, Any\] |  |
 
 [](){#pyfortiaigate.client.Invitation}
 [](){#pyfortiaigate.Invitation}
@@ -103,6 +113,10 @@ A pending invitation. FortiAIGate sends no email: hand the invitee the
 | `invitePath` | str | `/invite/<id>` on the console. |
 | `createdAt` | str |  |
 | `expiresAt` | str | Seven days after `createdAt`. |
+| `emailDispatch` | Any |  |
+| `inviteUrl` | str |  |
+| `roleId` | str \| None |  |
+| `workspaces` | list\[dict\[str, Any\]\] |  |
 
 [](){#pyfortiaigate.client.InviteAddress}
 [](){#pyfortiaigate.InviteAddress}
@@ -169,6 +183,8 @@ A workspace the caller belongs to.
 | `myBudget` | float \| None |  |
 | `myBudgetCycle` | str \| None |  |
 | `myKeyCount` | int |  |
+| `memberCapabilities` | dict\[str, bool\] |  |
+| `memberDefaults` | dict\[str, Any\] |  |
 
 [](){#pyfortiaigate.client.WorkspaceSettings}
 [](){#pyfortiaigate.WorkspaceSettings}
@@ -199,6 +215,7 @@ A workspace the caller belongs to.
 |---|---|---|
 | `items` | list\[[WorkspaceMember](#workspacemember)\] |  |
 | `total` | int |  |
+| `identityManagement` | Any |  |
 
 [](){#pyfortiaigate.client.WorkspaceMember}
 [](){#pyfortiaigate.WorkspaceMember}
@@ -215,6 +232,11 @@ A workspace the caller belongs to.
 | `keyCount` | int |  |
 | `currentSpend` | float |  |
 | `maxBudgetUncapped` | bool |  |
+| `accessProfiles` | list\[dict\[str, Any\]\] |  |
+| `permissionProfileAddedBy` | str |  |
+| `permissionProfileId` | str |  |
+| `permissionProfileOrigin` | str |  |
+| `source` | dict\[str, Any\] |  |
 
 [](){#pyfortiaigate.client.WorkspaceBudget}
 [](){#pyfortiaigate.WorkspaceBudget}
@@ -225,6 +247,34 @@ A workspace the caller belongs to.
 | `budget` | float \| None |  |
 | `budgetCycle` | str |  |
 | `spend` | float |  |
+
+[](){#pyfortiaigate.client.PermissionProfile}
+[](){#pyfortiaigate.PermissionProfile}
+### PermissionProfile
+
+A workspace permission profile (8.0.3). The workspace-scope ones ship as
+built-in slugs (`workspace-owner`, `workspace-contributor`,
+`workspace-member`, `workspace-viewer`); `grants` maps a resource
+(`detectors`, `members`, ...) to the tier it allows.
+
+| Field | Type | Meaning |
+|---|---|---|
+| `id` | str |  |
+| `name` | str |  |
+| `grants` | dict\[str, dict\[str, Any\]\] |  |
+
+[](){#pyfortiaigate.client.Project}
+[](){#pyfortiaigate.Project}
+### Project
+
+A project: a workspace's grouping of virtual keys (a key record's
+`project` field carries `{id, name}`). Only `id` and `name` are
+typed; the list's remaining fields are not recorded yet.
+
+| Field | Type | Meaning |
+|---|---|---|
+| `id` | str |  |
+| `name` | str |  |
 
 ## Detectors, guardrails & policies
 
@@ -247,6 +297,7 @@ A workspace the caller belongs to.
 | `rules` | list\[[DetectorRule](#detectorrule)\] |  |
 | `regexRules` | list\[[RuleGroup](#rulegroup)\] \| None |  |
 | `aiRules` | list\[[RuleGroup](#rulegroup)\] \| None |  |
+| `threshold` | float \| None |  |
 | `name` | str |  |
 | `description` | str |  |
 | `ownerWorkspaceId` | str \| None |  |
@@ -261,6 +312,8 @@ A workspace the caller belongs to.
 | `hasPendingChange` | bool | An edit is waiting for approval; the active version still applies. |
 | `pendingDeletion` | bool |  |
 | `pendingChangeKind` | str \| None |  |
+| `reviewedAt` | str \| None |  |
+| `reviewedBy` | [UserRef](#userref) \| None |  |
 
 [](){#pyfortiaigate.client.DetectorRule}
 [](){#pyfortiaigate.DetectorRule}
@@ -310,6 +363,8 @@ built-in detector's rule.
 | `engine` | str |  |
 | `action` | str |  |
 | `rules` | list\[[RuleGroup](#rulegroup)\] |  |
+| `retired` | bool |  |
+| `threshold` | float \| None |  |
 
 [](){#pyfortiaigate.client.Guardrail}
 [](){#pyfortiaigate.Guardrail}
@@ -322,6 +377,11 @@ built-in detector's rule.
 | `detectorIds` | list\[str\] |  |
 | `denySuspiciousCharacters` | bool |  |
 | `usedByPolicyCount` | int |  |
+| `builtInDetector` | dict\[str, Any\] \| None |  |
+| `isDefault` | bool |  |
+| `labels` | dict\[str, list\[str\]\] \| None |  |
+| `retired` | bool |  |
+| `target` | str |  |
 | `name` | str |  |
 | `description` | str |  |
 | `ownerWorkspaceId` | str \| None |  |
@@ -336,6 +396,8 @@ built-in detector's rule.
 | `hasPendingChange` | bool | An edit is waiting for approval; the active version still applies. |
 | `pendingDeletion` | bool |  |
 | `pendingChangeKind` | str \| None |  |
+| `reviewedAt` | str \| None |  |
+| `reviewedBy` | [UserRef](#userref) \| None |  |
 
 [](){#pyfortiaigate.client.Policy}
 [](){#pyfortiaigate.Policy}
@@ -351,6 +413,7 @@ built-in detector's rule.
 | `providerAccess` | list\[[ProviderAccess](#provideraccess)\] |  |
 | `assignedWorkspaceIds` | list\[str\] |  |
 | `applyToOrganization` | bool |  |
+| `deviceApprovals` | dict\[str, Any\] |  |
 | `name` | str |  |
 | `description` | str |  |
 | `ownerWorkspaceId` | str \| None |  |
@@ -365,6 +428,8 @@ built-in detector's rule.
 | `hasPendingChange` | bool | An edit is waiting for approval; the active version still applies. |
 | `pendingDeletion` | bool |  |
 | `pendingChangeKind` | str \| None |  |
+| `reviewedAt` | str \| None |  |
+| `reviewedBy` | [UserRef](#userref) \| None |  |
 
 [](){#pyfortiaigate.client.ReviewItem}
 [](){#pyfortiaigate.ReviewItem}
@@ -480,6 +545,14 @@ A matched character range in scanned text.
 | `createdAt` | str |  |
 | `updatedAt` | str |  |
 | `updatedBy` | [UserRef](#userref) |  |
+| `agentManaged` | bool |  |
+| `managedAccessProfiles` | list\[[IdName](#idname)\] |  |
+| `managedRole` | [IdName](#idname) \| None |  |
+| `mcpEndpointIds` | list\[str\] |  |
+| `mcpPolicyIds` | list\[str\] |  |
+| `source` | str |  |
+| `useAllMcpAccess` | bool |  |
+| `useAllModelAccess` | bool |  |
 
 [](){#pyfortiaigate.client.NewVirtualKey}
 [](){#pyfortiaigate.NewVirtualKey}
@@ -521,6 +594,14 @@ Everything in [VirtualKey](#virtualkey), plus the fields below marked new.
 | `createdAt` | str |  |
 | `updatedAt` | str |  |
 | `updatedBy` | [UserRef](#userref) |  |
+| `agentManaged` | bool |  |
+| `managedAccessProfiles` | list\[[IdName](#idname)\] |  |
+| `managedRole` | [IdName](#idname) \| None |  |
+| `mcpEndpointIds` | list\[str\] |  |
+| `mcpPolicyIds` | list\[str\] |  |
+| `source` | str |  |
+| `useAllMcpAccess` | bool |  |
+| `useAllModelAccess` | bool |  |
 
 [](){#pyfortiaigate.client.PolicyAssignment}
 [](){#pyfortiaigate.PolicyAssignment}
@@ -729,6 +810,9 @@ A provider whose models and keys can be granted.
 | `scanningEnabled` | bool |  |
 | `licenses` | list\[[License](#license)\] |  |
 | `mapping` | list\[dict\[str, Any\]\] | `[{"serialNumber", "gpu": {"id", "product"}}]`. |
+| `enterpriseEverLicensed` | bool |  |
+| `licenseServiceAvailable` | bool |  |
+| `mcpLogsLicensed` | bool |  |
 
 [](){#pyfortiaigate.client.License}
 [](){#pyfortiaigate.License}
@@ -740,6 +824,7 @@ A provider whose models and keys can be granted.
 | `status` | str |  |
 | `endDate` | str |  |
 | `nodeName` | str |  |
+| `edition` | str |  |
 
 ## Usage & cost reports
 
@@ -888,6 +973,7 @@ and `volume`.
 | `dimensionRequests` | int |  |
 | `dimensionTokens` | int |  |
 | `windowTotals` | [CostTotals](#costtotals) |  |
+| `windowVolume` | dict\[str, float\] |  |
 
 [](){#pyfortiaigate.client.Breakdown}
 [](){#pyfortiaigate.Breakdown}
@@ -1103,6 +1189,10 @@ A row of `traffic_logs`.
 | `modelGroup` | str \| None |  |
 | `requestPath` | str |  |
 | `trafficType` | str | `Governed` or `Passthrough`. |
+| `client` | str |  |
+| `event` | str |  |
+| `eventReason` | str \| None |  |
+| `method` | str |  |
 
 [](){#pyfortiaigate.client.TrafficLog}
 [](){#pyfortiaigate.TrafficLog}
@@ -1143,6 +1233,15 @@ Everything in [TrafficLogRow](#trafficlogrow), plus the fields below marked new.
 | `requestId` *(new)* | str |  |
 | `sessionId` *(new)* | str \| None |  |
 | `org` *(new)* | Any |  |
+| `batch` *(new)* | Any |  |
+| `conversationId` *(new)* | str \| None |  |
+| `messages` *(new)* | Any |  |
+| `presentedKeyId` *(new)* | str \| None |  |
+| `requestDurationMs` *(new)* | float \| None |  |
+| `responseDurationMs` *(new)* | float \| None |  |
+| `scanCoverageStatus` *(new)* | str \| None |  |
+| `scanTokens` *(new)* | Any |  |
+| `targetHost` *(new)* | str \| None |  |
 | `uuid` | str |  |
 | `timeStamp` | int | Epoch milliseconds. |
 | `verdict` | bool | True when a guardrail acted (see `verdictLabel`). |
@@ -1159,6 +1258,10 @@ Everything in [TrafficLogRow](#trafficlogrow), plus the fields below marked new.
 | `modelGroup` | str \| None |  |
 | `requestPath` | str |  |
 | `trafficType` | str | `Governed` or `Passthrough`. |
+| `client` | str |  |
+| `event` | str |  |
+| `eventReason` | str \| None |  |
+| `method` | str |  |
 
 [](){#pyfortiaigate.client.BlockedRequest}
 [](){#pyfortiaigate.BlockedRequest}
@@ -1223,6 +1326,7 @@ The values seen in the window, per filter (`virtualKey` = key names).
 | `virtualKey` | list\[str\] |  |
 | `model` | list\[str\] |  |
 | `trafficType` | list\[str\] |  |
+| `client` | list\[str\] |  |
 
 [](){#pyfortiaigate.client.AuditLogPage}
 [](){#pyfortiaigate.AuditLogPage}
@@ -1254,6 +1358,8 @@ The values seen in the window, per filter (`virtualKey` = key names).
 | `message` | str |  |
 | `role` | str |  |
 | `workspace` | str \| None |  |
+| `actor` | dict\[str, Any\] |  |
+| `actorType` | str |  |
 
 [](){#pyfortiaigate.client.AuditFilterOptions}
 [](){#pyfortiaigate.AuditFilterOptions}

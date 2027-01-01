@@ -6,7 +6,49 @@ All notable changes to this project are documented here. The format follows
 
 ## [Unreleased]
 
+## [0.5.9] - 2027-01-01
+
 ### Added
+
+- Sign in with an 8.0.3 API key: `FortiAIGate(url, api_key=...)` or
+  `FAIG_API_KEY`, and `log_access` / `iter_log_access` for the log pull API.
+- `create_virtual_key` takes the 8.0.3 settings: `key_type` (service keys),
+  `budgets`, `all_models`, `model_groups`, `project_id`, `user_id` and
+  `mcp_policy_ids`; `ws_id=None` makes a global key.
+- Tool calls through the MCP gateway: `faig.mcp(endpoint_id, key)` with
+  `list_tools` and `call_tool`; `create_virtual_key` takes `mcp_endpoint_ids`
+  and `all_mcp`.
+- `set_user_budget` for a user's own spending limit.
+- The gateway's other request formats: `anthropic_messages`, `responses`,
+  `gemini_generate_content` and `cohere_chat`.
+- A method for every operation the 8.0.3 web console calls (about 300 new
+  ones), `backup` / `restore`, licence, picture and agent-build uploads, and
+  `scripts/console_operations.py`, which says what a newer release added.
+- Organization-level `create_*` / `update_*` for detectors, guardrails,
+  policies and keys (`ws_id=None`), and `dlp_labels(ws_id)`.
+- Response types declare the fields 8.0.3 added.
+
+### Changed
+
+- FortiAIGate 8.0.3 answers 403 `resource_denied` for a model a key may not
+  use (8.0.2: 404 `model_not_found`). Both raise `ModelNotAvailable`, so a 403
+  of this kind is no longer an `AuthError`.
+- 8.0.3 policies ignore `provider_ids` (access profiles grant models), so
+  `ensure_policy` no longer reports `updated` on every run.
+
+- Workspace lifecycle for the 8.0.3 class model: `projects(ws_id)` and
+  `delete_project(ws_id, project)` (the workspace path; a workspace delete
+  answers `Conflict` while projects remain, so `delete_workspace` gained
+  `delete_projects=` to clear them first), `permission_profiles(ws_id)` (the
+  workspace-scope profiles and their `grants`), and `invite(..., ws_id=,
+  profile_id=)`, which lands the new account in a workspace at a permission
+  profile in the one call that can grant it.
+
+- `scripts/verify_803_endpoints.py`: a read-only, env-credentials-only endpoint
+  verification script for retesting the client against a new FortiAIGate
+  release (built for the 8.0.3 retest). It probes every management path and,
+  with a virtual key supplied, the gateway, and prints a pass/fail table that
+  classifies failures as CHANGED (404/405/410), PERM (401/403) or ERROR.
 
 - `examples/workshop/auto_approver.py` and an "Auto-approving a whole class" section in the approval guide: the instructor loop that clears every student change for the class's workspaces.
 

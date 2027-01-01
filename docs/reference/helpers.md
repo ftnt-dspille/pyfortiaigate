@@ -20,6 +20,10 @@
 
 ::: pyfortiaigate.error_for
 
+## MCP gateway
+
+::: pyfortiaigate.McpSession
+
 ## Results
 
 ::: pyfortiaigate.Ensured
@@ -68,3 +72,7 @@
 | [](){#pyfortiaigate.client.ROLE_ADMIN}[](){#pyfortiaigate.ROLE_ADMIN}`ROLE_ADMIN` | `"org_admin"` | org administrator |
 | [](){#pyfortiaigate.client.QUEUE_KIND}[](){#pyfortiaigate.QUEUE_KIND}`QUEUE_KIND` | `{"guardrail": "guardrails", ...}` | review-queue `type` -> the `approve` / `reject` kind |
 | [](){#pyfortiaigate.client.LOG_PAGE}[](){#pyfortiaigate.LOG_PAGE}`LOG_PAGE` | `50` | default page size for the log iterators (the console's) |
+
+## Uploads
+
+::: pyfortiaigate.client.FileInput

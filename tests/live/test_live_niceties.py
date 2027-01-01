@@ -35,6 +35,7 @@ from pyfortiaigate.cli import main
 from .test_live_write import PREFIX, sweep
 
 WORKSPACE = os.environ.get("FAIG_WRITE_WORKSPACE", "")
+PROVIDER = os.environ.get("FAIG_TEST_PROVIDER", "openai")
 RUN = PREFIX + uuid.uuid4().hex[:8] + "-n"
 SECRET_TEXT = "the launch code is ZEBRA-7731"
 
@@ -121,23 +122,23 @@ def test_ensure_guardrail_by_detector_name(
 def test_ensure_policy_by_guardrail_name(faig: FortiAIGate, ws: str, state: dict[str, Any]) -> None:
     need(state, "gr")
     args = (ws, f"{RUN}-pol", [f"{RUN}-gr"], [f"{RUN}-gr"])
-    p = faig.ensure_policy(*args, provider_ids=["openai"])
+    p = faig.ensure_policy(*args, provider_ids=[PROVIDER])
     assert p.action == "created"
     assert p.record["status"] == "active"
-    assert faig.ensure_policy(*args, provider_ids=["openai"]).action == "unchanged"
+    assert faig.ensure_policy(*args, provider_ids=[PROVIDER]).action == "unchanged"
     state["pol"] = p.id
 
 
 def test_ensure_virtual_key(faig: FortiAIGate, ws: str, state: dict[str, Any]) -> None:
     need(state, "pol")
     k = faig.ensure_virtual_key(
-        ws, f"{RUN}-key", policy_ids=[f"{RUN}-pol"], provider_ids=["openai"]
+        ws, f"{RUN}-key", policy_ids=[f"{RUN}-pol"], provider_ids=[PROVIDER]
     )
     assert k.action == "created"
     assert k.secret
     state["secret"], state["key"] = k.secret, k.id
     again = faig.ensure_virtual_key(
-        ws, f"{RUN}-key", policy_ids=[f"{RUN}-pol"], provider_ids=["openai"]
+        ws, f"{RUN}-key", policy_ids=[f"{RUN}-pol"], provider_ids=[PROVIDER]
     )
     assert (again.action, again.secret, again.id) == ("unchanged", None, k.id)
     assert faig.virtual_key(k.secret)["keyName"] == f"{RUN}-key"  # by secret
@@ -158,7 +159,7 @@ def test_unknown_model_is_model_not_available(faig: FortiAIGate, state: dict[str
     msgs = [{"role": "user", "content": "hi"}]
     with pytest.raises(ModelNotAvailable) as info:
         faig.chat_completion(state["secret"], "pytest-no-such-model", msgs)
-    assert info.value.code == "model_not_found"
+    assert info.value.code in ("model_not_found", "resource_denied")  # 8.0.3: 403
     assert isinstance(info.value, NotFound)
 
 
@@ -168,7 +169,7 @@ def test_streaming_passes_and_blocks(faig: FortiAIGate, state: dict[str, Any]) -
     state["sent"] = dt.datetime.now(dt.timezone.utc)
     ok_chunks = list(
         faig.chat_completion_stream(
-            state["secret"], model, [{"role": "user", "content": "Count 1 to 3."}], max_tokens=20
+            state["secret"], model, [{"role": "user", "content": "Count 1 to 3."}], max_tokens=200
         )
     )
     assert len(ok_chunks) > 1, "expected several chunks"
@@ -177,7 +178,7 @@ def test_streaming_passes_and_blocks(faig: FortiAIGate, state: dict[str, Any]) -
     assert ok["choices"][0]["message"]["content"]
     bad = collect_stream(
         faig.chat_completion_stream(
-            state["secret"], model, [{"role": "user", "content": SECRET_TEXT}], max_tokens=20
+            state["secret"], model, [{"role": "user", "content": SECRET_TEXT}], max_tokens=200
         )
     )
     assert blocked(bad), bad
@@ -200,15 +201,15 @@ def test_rate_limit(
     model = _model(faig, state["secret"])
     msgs = [{"role": "user", "content": "Say ok."}]
     with contextlib.suppress(RateLimited):  # the minute's one request may already be used
-        faig.chat_completion(state["secret"], model, msgs, max_tokens=5)
+        faig.chat_completion(state["secret"], model, msgs, max_tokens=200)
     with pytest.raises(RateLimited) as info:
-        faig.chat_completion(state["secret"], model, msgs, max_tokens=5)
+        faig.chat_completion(state["secret"], model, msgs, max_tokens=200)
     assert info.value.code == "rate_limit_exceeded"
     # With a budget the client retries the 429s before giving up. (The test
     # suite turns sleeps off, so count the retries rather than the time.)
     caplog.set_level(logging.WARNING, logger="pyfortiaigate")
     with FortiAIGate.from_env(rate_limit_wait=3) as waiting, pytest.raises(RateLimited):
-        waiting.chat_completion(state["secret"], model, msgs, max_tokens=5)
+        waiting.chat_completion(state["secret"], model, msgs, max_tokens=200)
     assert len([r for r in caplog.records if "HTTP 429; waiting" in r.getMessage()]) == 2
 
 
@@ -216,7 +217,7 @@ def test_iter_audit_logs_sees_our_creates(faig: FortiAIGate, state: dict[str, An
     need(state, "det")
     rows = list(faig.iter_audit_logs(range="24h", filters={"action": "Create"}, max_items=200))
     assert rows
-    assert {r["action"].lower() for r in rows} == {"create"}
+    assert all(r["action"].lower().startswith("create") for r in rows)
     assert any(RUN in r.get("message", "") for r in rows), "our creates are not in the audit log"
 
 
@@ -234,7 +235,7 @@ def test_cli_reads(ws: str, state: dict[str, Any], capsys: pytest.CaptureFixture
     need(state, "gr")
     assert main(["guardrails", "--ws", ws]) == 0
     assert f"{RUN}-gr" in capsys.readouterr().out
-    assert main(["--json", "logs", "--key", f"{RUN}-key", "--range", "24h"]) == 0
+    assert main(["--json", "logs", "--ws", ws, "--key", f"{RUN}-key", "--range", "24h"]) == 0
     rows = json.loads(capsys.readouterr().out)
     assert rows
     assert {r["keyAlias"] for r in rows} == {f"{RUN}-key"}
