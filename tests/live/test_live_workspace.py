@@ -17,6 +17,7 @@ import pytest
 from pyfortiaigate import (
     FaigError,
     FortiAIGate,
+    ModelNotAvailable,
     ai_detector_body,
     approve_new,
     key_id_from_secret,
@@ -236,10 +237,10 @@ def test_workspace_key_lifecycle_and_models(
     assert not faig.can_use_model(secret, "no-such-model-pytest")
     with pytest.raises(FaigError) as e:
         faig.chat_completion(secret, "no-such-model-pytest", [{"role": "user", "content": "hi"}])
-    assert e.value.status == 404, "an unavailable model should 404"
+    assert isinstance(e.value, ModelNotAvailable), e.value
 
     out = faig.chat_completion(
-        secret, model, [{"role": "user", "content": "Reply with the word ok."}], max_tokens=8
+        secret, model, [{"role": "user", "content": "Reply with the word ok."}], max_tokens=200
     )
     assert out["choices"]
     state["model"] = model

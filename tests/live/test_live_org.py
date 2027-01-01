@@ -27,6 +27,7 @@ from pyfortiaigate import FortiAIGate, ValidationError
 from ..shapes import assert_declared
 
 INVITEE = os.environ.get("FAIG_TEST_INVITEE", "")
+PROVIDER = os.environ.get("FAIG_TEST_PROVIDER", "openai")
 pytestmark = [
     pytest.mark.live,
     pytest.mark.skipif(
@@ -71,7 +72,7 @@ def test_invite_account_and_workspace_lifecycle(faig: FortiAIGate) -> None:
         user_id = user["id"]
         assert_declared(faig.user(user_id), returns("user"))
 
-        ws = faig.create_workspace(ws_name, [faig.me()["id"]], ["openai"], "pytest org test")
+        ws = faig.create_workspace(ws_name, [faig.me()["id"]], [PROVIDER], "pytest org test")
         assert_declared(ws, returns("create_workspace"))
         ws_id = ws["id"]
         updated = faig.make_workspace_admin(user_id, ws_name)

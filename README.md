@@ -62,6 +62,16 @@ models and what a key may call, DLP labels, audit logs, and the gateway
 (`check_key`, `available_models`, `chat_completion`, streaming), plus a
 `pyfortiaigate` command line.
 
+Beyond those, **every operation the 8.0.3 web console calls** has a method:
+settings and licensing, sign-in providers, roles and access profiles, API
+tokens, projects, AI providers, model groups and pricing, MCP servers and
+endpoints, agents and action policies, logs, connectors, devices, backup and
+restore. [docs/actions.md](docs/actions.md) lists them all. Where the console
+sends a request body, the method takes that body as a dict; the live tests
+(`tests/live/test_live_console.py`) show a working one for each object kind.
+Some areas answer 404 on a build that does not have the feature. The one call
+left out is the console's live activity stream.
+
 Full reference: **https://ftnt-dspille.github.io/pyfortiaigate/**
 
 ## TLS

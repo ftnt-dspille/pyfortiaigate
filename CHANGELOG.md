@@ -8,6 +8,21 @@ All notable changes to this project are documented here. The format follows
 
 ### Added
 
+- A method for every operation the 8.0.3 web console calls (about 300 new
+  ones), `backup` / `restore`, licence, picture and agent-build uploads, and
+  `scripts/console_operations.py`, which says what a newer release added.
+- Organization-level `create_*` / `update_*` for detectors, guardrails,
+  policies and keys (`ws_id=None`), and `dlp_labels(ws_id)`.
+- Response types declare the fields 8.0.3 added.
+
+### Changed
+
+- FortiAIGate 8.0.3 answers 403 `resource_denied` for a model a key may not
+  use (8.0.2: 404 `model_not_found`). Both raise `ModelNotAvailable`, so a 403
+  of this kind is no longer an `AuthError`.
+- 8.0.3 policies ignore `provider_ids` (access profiles grant models), so
+  `ensure_policy` no longer reports `updated` on every run.
+
 - Workspace lifecycle for the 8.0.3 class model: `projects(ws_id)` and
   `delete_project(ws_id, project)` (the workspace path; a workspace delete
   answers `Conflict` while projects remain, so `delete_workspace` gained

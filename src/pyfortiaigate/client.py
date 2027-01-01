@@ -381,6 +381,7 @@ class License(TypedDict, total=False):
     status: str
     endDate: str
     nodeName: str
+    edition: str
 
 
 class Licenses(TypedDict, total=False):
@@ -388,6 +389,9 @@ class Licenses(TypedDict, total=False):
     licenses: list[License]
     mapping: list[dict[str, Any]]
     """``[{"serialNumber", "gpu": {"id", "product"}}]``."""
+    enterpriseEverLicensed: bool
+    licenseServiceAvailable: bool
+    mcpLogsLicensed: bool
 
 
 # ---- users and workspaces
@@ -405,6 +409,9 @@ class Me(TypedDict, total=False):
     avatarUrl: str | None
     memberships: list[dict[str, Any]]
     """``[{"workspaceId", "role"}]``."""
+    accessProfileIds: list[str]
+    permissionProfileOverride: str | None
+    roleId: str | None
 
 
 class UserWorkspace(TypedDict, total=False):
@@ -415,6 +422,8 @@ class UserWorkspace(TypedDict, total=False):
     budget: float | None
     spend: float
     orgCycleSpend: float
+    permissionProfileId: str
+    source: dict[str, Any]
 
 
 class User(TypedDict, total=False):
@@ -444,6 +453,11 @@ class User(TypedDict, total=False):
     workspaces: list[UserWorkspace]
     keys: list[Any]
     """``user(id)`` only."""
+    accessProfileIds: list[str]
+    permissionProfileId: str
+    permissionProfileOverride: str | None
+    roleId: str | None
+    roleSource: dict[str, Any]
 
 
 class Workspace(TypedDict, total=False):
@@ -496,6 +510,10 @@ class Invitation(TypedDict, total=False):
     createdAt: str
     expiresAt: str
     """Seven days after ``createdAt``."""
+    emailDispatch: Any
+    inviteUrl: str
+    roleId: str | None
+    workspaces: list[dict[str, Any]]
 
 
 class AcceptedInvite(TypedDict, total=False):
@@ -516,6 +534,8 @@ class MyWorkspace(TypedDict, total=False):
     myBudget: float | None
     myBudgetCycle: str | None
     myKeyCount: int
+    memberCapabilities: dict[str, bool]
+    memberDefaults: dict[str, Any]
 
 
 class WorkspaceSettings(TypedDict, total=False):
@@ -546,11 +566,17 @@ class WorkspaceMember(TypedDict, total=False):
     keyCount: int
     currentSpend: float
     maxBudgetUncapped: bool
+    accessProfiles: list[dict[str, Any]]
+    permissionProfileAddedBy: str
+    permissionProfileId: str
+    permissionProfileOrigin: str
+    source: dict[str, Any]
 
 
 class WorkspaceMembers(TypedDict, total=False):
     items: list[WorkspaceMember]
     total: int
+    identityManagement: Any
 
 
 class WorkspaceBudget(TypedDict, total=False):
@@ -629,6 +655,8 @@ class _Reviewed(TypedDict, total=False):
     """An edit is waiting for approval; the active version still applies."""
     pendingDeletion: bool
     pendingChangeKind: str | None
+    reviewedAt: str | None
+    reviewedBy: UserRef | None
 
 
 class Detector(_Reviewed, total=False):
@@ -648,6 +676,7 @@ class Detector(_Reviewed, total=False):
     rules: list[DetectorRule]
     regexRules: list[RuleGroup] | None
     aiRules: list[RuleGroup] | None
+    threshold: float | None
 
 
 class BuiltinDetector(TypedDict, total=False):
@@ -660,6 +689,8 @@ class BuiltinDetector(TypedDict, total=False):
     engine: str
     action: str
     rules: list[RuleGroup]
+    retired: bool
+    threshold: float | None
 
 
 class Guardrail(_Reviewed, total=False):
@@ -669,6 +700,11 @@ class Guardrail(_Reviewed, total=False):
     detectorIds: list[str]
     denySuspiciousCharacters: bool
     usedByPolicyCount: int
+    builtInDetector: dict[str, Any] | None
+    isDefault: bool
+    labels: dict[str, list[str]] | None
+    retired: bool
+    target: str
 
 
 class Policy(_Reviewed, total=False):
@@ -682,6 +718,7 @@ class Policy(_Reviewed, total=False):
     providerAccess: list[ProviderAccess]
     assignedWorkspaceIds: list[str]
     applyToOrganization: bool
+    deviceApprovals: dict[str, Any]
 
 
 class ReviewItem(TypedDict, total=False):
@@ -790,6 +827,14 @@ class VirtualKey(TypedDict, total=False):
     createdAt: str
     updatedAt: str
     updatedBy: UserRef
+    agentManaged: bool
+    managedAccessProfiles: list[IdName]
+    managedRole: IdName | None
+    mcpEndpointIds: list[str]
+    mcpPolicyIds: list[str]
+    source: str
+    useAllMcpAccess: bool
+    useAllModelAccess: bool
 
 
 class NewVirtualKey(VirtualKey, total=False):
@@ -906,6 +951,7 @@ class RankMeta(TypedDict, total=False):
     dimensionRequests: int
     dimensionTokens: int
     windowTotals: CostTotals
+    windowVolume: dict[str, float]
 
 
 class Rankings(TypedDict, total=False):
@@ -1061,6 +1107,10 @@ class TrafficLogRow(TypedDict, total=False):
     requestPath: str
     trafficType: str
     """``Governed`` or ``Passthrough``."""
+    client: str
+    event: str
+    eventReason: str | None
+    method: str
 
 
 class PromptText(TypedDict, total=False):
@@ -1105,6 +1155,15 @@ class TrafficLog(TrafficLogRow, total=False):
     requestId: str
     sessionId: str | None
     org: Any
+    batch: Any
+    conversationId: str | None
+    messages: Any
+    presentedKeyId: str | None
+    requestDurationMs: float | None
+    responseDurationMs: float | None
+    scanCoverageStatus: str | None
+    scanTokens: Any
+    targetHost: str | None
 
 
 class BlockedDetector(TypedDict, total=False):
@@ -1171,6 +1230,7 @@ class TrafficFilterOptions(TypedDict, total=False):
     virtualKey: list[str]
     model: list[str]
     trafficType: list[str]
+    client: list[str]
 
 
 class IcapLogPage(_LogPage, total=False):
@@ -1193,6 +1253,8 @@ class AuditLogRow(TypedDict, total=False):
     message: str
     role: str
     workspace: str | None
+    actor: dict[str, Any]
+    actorType: str
 
 
 class AuditLogPage(_LogPage, total=False):
@@ -1352,10 +1414,21 @@ class ServerError(FaigError):
     """5xx from the appliance or an upstream provider."""
 
 
+def _model_refused(body: str) -> bool:
+    data = _json_or_none(body)
+    err = data.get("error") if isinstance(data, dict) else None
+    if not isinstance(err, dict) or err.get("code") != "resource_denied":
+        return False
+    return "access to this model" in str(err.get("message"))
+
+
 def error_for(method: str, path: str, status: int, body: str) -> FaigError:
     """The ``FaigError`` subclass for an HTTP status (and gateway error code)."""
     cls: type[FaigError] = FaigError
-    if status in (401, 403):
+    if status == 403 and _model_refused(body):
+        # 8.0.3 answers 403 for a model the key may not use, known or not.
+        cls = ModelNotAvailable
+    elif status in (401, 403):
         cls = AuthError
     elif status == 404:
         cls = NotFound
@@ -1898,9 +1971,8 @@ class FortiAIGate:
         body's ``workspaces: [{workspaceId, profileId}]``). A workspace-scope
         profile is its built-in slug (``workspace-owner``,
         ``workspace-contributor``, ``workspace-member``, ``workspace-viewer``);
-        ``permission_profiles`` lists what a workspace offers. This is the only
-        way to grant anything but the default workspace-member profile, and the
-        only chance: no API changes a membership's profile afterwards. One
+        ``permission_profiles`` lists what a workspace offers, and
+        ``set_member_permission_profile`` changes a member's profile later. One
         argument without the other raises ``ValueError``."""
         if (ws_id is None) != (profile_id is None):
             raise ValueError("invite takes ws_id and profile_id together")
@@ -2638,10 +2710,14 @@ class FortiAIGate:
             response_scan_mode,
         )
         current = self.policy_by_name(ws, name)
+        # 8.0.3 policies no longer grant models (``providerAccess`` reads back
+        # null; access profiles grant them), so there it is not a difference.
+        kept = current is None or current.get("providerAccess") is not None
+        wanted = body if kept else {k: v for k, v in body.items() if k != "providerAccess"}
         if current is None:
             current = cast(Policy, self.post(f"/api/v1/workspaces/{_q(ws)}/policies", body))
             action = "created"
-        elif _differs(body, current):
+        elif _differs(wanted, current):
             self.put(f"/api/v1/workspaces/{_q(ws)}/policies/{_q(current['id'])}", body)
             action = "updated"
         else:

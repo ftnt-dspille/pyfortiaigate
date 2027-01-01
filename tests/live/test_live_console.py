@@ -120,7 +120,12 @@ QUERIES: dict[str, dict[str, Any]] = {
     "guardrail_scans": {"period": "last_24h"},
     "trajectory_activity": {"identities": str(uuid.uuid4())},
 }
-NOT_GIVEN = {"trajectory_activity"}
+NOT_GIVEN = {"trajectory_activity", "system_settings"}
+
+
+def needs_super_admin(faig: FortiAIGate) -> None:
+    if faig.me().get("permissionProfileOverride") != "super_admin":
+        pytest.skip("needs a super administrator")
 
 
 @pytest.mark.parametrize("name", _reads())
@@ -290,6 +295,7 @@ def test_agent(faig: FortiAIGate, ws: str, scope: str) -> None:
 
 
 def test_my_agent(faig: FortiAIGate) -> None:
+    needs_super_admin(faig)  # others register agents in a workspace
     models = faig.my_agent_model_options()
     if not models:
         pytest.skip("this account has no model of its own")
@@ -476,6 +482,7 @@ def test_settings_written_back_unchanged(faig: FortiAIGate, ws: str) -> None:
 
 # -- files ---------------------------------------------------------------------
 def test_backup_and_restore_check(faig: FortiAIGate) -> None:
+    needs_super_admin(faig)
     password = secrets.token_urlsafe(18) + "aA1!"
     data = faig.backup(password)
     assert len(data) > 1000

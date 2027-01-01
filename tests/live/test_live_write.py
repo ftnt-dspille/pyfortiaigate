@@ -226,12 +226,12 @@ def test_chat_completion_passes_and_blocks(
         state["secret"],
         model,
         [{"role": "user", "content": "Reply with the word ok."}],
-        max_tokens=16,
+        max_tokens=200,
     )
     assert not blocked(ok), ok
     assert ok["choices"][0]["message"]["content"]
     bad = faig.chat_completion(
-        state["secret"], model, [{"role": "user", "content": SECRET_TEXT}], max_tokens=16
+        state["secret"], model, [{"role": "user", "content": SECRET_TEXT}], max_tokens=200
     )
     assert blocked(bad), bad
 
