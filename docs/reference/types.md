@@ -75,11 +75,11 @@ The logged-in user.
 | `customUserBudgetUncapped` | bool |  |
 | `workspaces` | list\[[UserWorkspace](#userworkspace)\] |  |
 | `keys` | list\[Any\] | `user(id)` only. |
-| `accessProfileIds` | list\[str\] |  |
-| `permissionProfileId` | str |  |
-| `permissionProfileOverride` | str \| None |  |
-| `roleId` | str \| None |  |
-| `roleSource` | dict\[str, Any\] |  |
+| `accessProfileIds` `8.0.3` | list\[str\] |  |
+| `permissionProfileId` `8.0.3` | str |  |
+| `permissionProfileOverride` `8.0.3` | str \| None |  |
+| `roleId` `8.0.3` | str \| None |  |
+| `roleSource` `8.0.3` | dict\[str, Any\] |  |
 
 [](){#pyfortiaigate.client.UserWorkspace}
 [](){#pyfortiaigate.UserWorkspace}
@@ -297,7 +297,7 @@ typed; the list's remaining fields are not recorded yet.
 | `rules` | list\[[DetectorRule](#detectorrule)\] |  |
 | `regexRules` | list\[[RuleGroup](#rulegroup)\] \| None |  |
 | `aiRules` | list\[[RuleGroup](#rulegroup)\] \| None |  |
-| `threshold` | float \| None |  |
+| `threshold` `8.0.3` | float \| None |  |
 | `name` | str |  |
 | `description` | str |  |
 | `ownerWorkspaceId` | str \| None |  |
@@ -377,11 +377,11 @@ built-in detector's rule.
 | `detectorIds` | list\[str\] |  |
 | `denySuspiciousCharacters` | bool |  |
 | `usedByPolicyCount` | int |  |
-| `builtInDetector` | dict\[str, Any\] \| None |  |
-| `isDefault` | bool |  |
-| `labels` | dict\[str, list\[str\]\] \| None |  |
-| `retired` | bool |  |
-| `target` | str |  |
+| `builtInDetector` `8.0.3` | dict\[str, Any\] \| None |  |
+| `isDefault` `8.0.3` | bool |  |
+| `labels` `8.0.3` | dict\[str, list\[str\]\] \| None |  |
+| `retired` `8.0.3` | bool |  |
+| `target` `8.0.3` | str |  |
 | `name` | str |  |
 | `description` | str |  |
 | `ownerWorkspaceId` | str \| None |  |
@@ -413,7 +413,7 @@ built-in detector's rule.
 | `providerAccess` | list\[[ProviderAccess](#provideraccess)\] |  |
 | `assignedWorkspaceIds` | list\[str\] |  |
 | `applyToOrganization` | bool |  |
-| `deviceApprovals` | dict\[str, Any\] |  |
+| `deviceApprovals` `8.0.3` | dict\[str, Any\] |  |
 | `name` | str |  |
 | `description` | str |  |
 | `ownerWorkspaceId` | str \| None |  |
@@ -545,14 +545,14 @@ A matched character range in scanned text.
 | `createdAt` | str |  |
 | `updatedAt` | str |  |
 | `updatedBy` | [UserRef](#userref) |  |
-| `agentManaged` | bool |  |
-| `managedAccessProfiles` | list\[[IdName](#idname)\] |  |
-| `managedRole` | [IdName](#idname) \| None |  |
-| `mcpEndpointIds` | list\[str\] |  |
-| `mcpPolicyIds` | list\[str\] |  |
-| `source` | str |  |
-| `useAllMcpAccess` | bool |  |
-| `useAllModelAccess` | bool |  |
+| `agentManaged` `8.0.3` | bool |  |
+| `managedAccessProfiles` `8.0.3` | list\[[IdName](#idname)\] |  |
+| `managedRole` `8.0.3` | [IdName](#idname) \| None |  |
+| `mcpEndpointIds` `8.0.3` | list\[str\] |  |
+| `mcpPolicyIds` `8.0.3` | list\[str\] |  |
+| `source` `8.0.3` | str |  |
+| `useAllMcpAccess` `8.0.3` | bool |  |
+| `useAllModelAccess` `8.0.3` | bool |  |
 
 [](){#pyfortiaigate.client.NewVirtualKey}
 [](){#pyfortiaigate.NewVirtualKey}

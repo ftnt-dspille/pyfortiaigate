@@ -96,6 +96,15 @@ def test_mcp_refuses_a_session_answer_without_an_id(fake: FakeFaig) -> None:
         mcp._gateway_session()
 
 
+def test_mcp_call_to_a_hidden_tool_still_sends_the_session_id(fake: FakeFaig) -> None:
+    fake.answer("POST", URL, _server)
+    FortiAIGate(fake.url).mcp("ep1", "k").call_tool("hidden")
+    assert fake.seen[-1].body["params"] == {
+        "name": "hidden",
+        "arguments": {"faig_gtw_session_id": SID},
+    }
+
+
 def test_mcp_http_refusal(fake: FakeFaig) -> None:
     fake.answer("POST", URL, (401, {"error": "bad key"}))
     with pytest.raises(FaigError) as e:

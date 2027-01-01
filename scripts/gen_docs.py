@@ -4,6 +4,8 @@
   their types and what they mean (from the field docstrings in ``client.py``).
 * The **Returns** column of ``docs/actions.md``, from each method's return
   annotation, linking to those types.
+* The FortiAIGate version tags, and ``docs/whats-new-803.md``, from
+  ``scripts/since_803.json``.
 
     python scripts/gen_docs.py           # rewrite both
     python scripts/gen_docs.py --check   # exit 1 if either is stale (CI, tests)
@@ -13,6 +15,7 @@ from __future__ import annotations
 
 import ast
 import inspect
+import json
 import re
 import sys
 import typing
@@ -22,6 +25,9 @@ ROOT = Path(__file__).resolve().parents[1]
 CLIENT = ROOT / "src" / "pyfortiaigate" / "client.py"
 TYPES_MD = ROOT / "docs" / "reference" / "types.md"
 ACTIONS_MD = ROOT / "docs" / "actions.md"
+WHATS_NEW_MD = ROOT / "docs" / "whats-new-803.md"
+SINCE = json.loads((ROOT / "scripts" / "since_803.json").read_text())
+TAG = f"`{SINCE['release']}`"
 sys.path.insert(0, str(ROOT / "src"))
 
 from pyfortiaigate import client as C  # noqa: E402
@@ -279,6 +285,8 @@ def render_types() -> str:
             own = {f[0] for f in info.get(name, ("", [], []))[1]} if name in info else set()
             for fname, ann, fdoc in fields:
                 mark = " *(new)*" if public_bases and fname in own else ""
+                if fname in SINCE["fields"].get(name, []):
+                    mark += f" {TAG}"
                 meaning = fdoc.replace("\n", " ").replace("``", "`").replace("|", "\\|")
                 parts.append(f"| `{fname}`{mark} | {link_types(ann, '', names)} | {meaning} |\n")
     return "".join(parts)
@@ -315,19 +323,74 @@ def render_actions(text: str) -> str:
                 notes = cells[-1].rstrip(" |").strip() if len(cells) > 1 else ""
                 if len(cells) == 3:  # already has Returns
                     notes = cells[2].rstrip(" |").strip()
+                notes = since_note(name, notes)
                 line = f"| [`{name}({args})`]({href}) | {http} | {returns_cell(name)} | {notes} |"
         out.append(line)
     return "\n".join(out) + "\n"
 
 
+def since_note(name: str, notes: str) -> str:
+    """The Notes cell with the version tag in front, whether or not it had one."""
+    notes = re.sub(r"^`\d+\.\d+\.\d+`(?: for (?:`\w+`(?:, )?)+\.)?\s*", "", notes)
+    if name in SINCE["methods"]:
+        return f"{TAG} {notes}".strip()
+    if name in SINCE["arguments"]:
+        args = ", ".join(f"`{a}`" for a in SINCE["arguments"][name])
+        return f"{TAG} for {args}. {notes}".strip()
+    return notes
+
+
+def render_whats_new(actions: str) -> str:
+    """Every tagged method under its ``actions.md`` section, then arguments and fields."""
+    rel = SINCE["release"]
+    title, groups = "", {}
+    for line in actions.splitlines():
+        if line.startswith(("## ", "### ")):
+            title = line.lstrip("# ").removesuffix(": all operations")
+        elif (m := ROW.match(line)) and m.group(1) in SINCE["methods"]:
+            link = f"[`{m.group(1)}`]({m.group(3)})"
+            if link not in groups.setdefault(title, []):
+                groups[title].append(link)
+    out = [
+        f"# New in FortiAIGate {rel}\n\n",
+        f"What this library does that needs FortiAIGate {rel}. The same things carry a "
+        f"`{rel}` tag in [Actions](actions.md), [Response types](reference/types.md) "
+        "and on each method's reference entry.\n\n",
+        "## How this was worked out\n\n",
+        "Each address the library calls was read on an 8.0.2 gateway. A method is tagged "
+        f"when 8.0.2 does not serve its address. That means the address is new in {rel}; "
+        "8.0.2 may have offered something similar at another one. Only reading was "
+        "possible, so a method added to an address that 8.0.2 already served is not "
+        "tagged. A field is tagged when the same record from 8.0.2 did not carry it.\n\n",
+        "Not compared, because they need model traffic or a change on the gateway: "
+        + ", ".join(f"`{n}`" for n in SINCE["not_compared"])
+        + ".\n\n## New methods\n",
+    ]
+    for section, links in groups.items():
+        out.append(f"\n### {section}\n\n" + ", ".join(links) + "\n")
+    out.append("\n## New arguments on existing methods\n\n| Method | Arguments |\n|---|---|\n")
+    for name, args in SINCE["arguments"].items():
+        cell = ", ".join(f"`{a}`" for a in args)
+        out.append(
+            f"| [`{name}`](reference/client.md#pyfortiaigate.FortiAIGate.{name}) | {cell} |\n"
+        )
+    out.append("\n## New fields on existing records\n\n| Record | Fields |\n|---|---|\n")
+    for name, fields in SINCE["fields"].items():
+        cell = ", ".join(f"`{f}`" for f in fields)
+        out.append(f"| [{name}](reference/types.md#{name.lower()}) | {cell} |\n")
+    return "".join(out)
+
+
 def main() -> int:
     check = "--check" in sys.argv
     stale = []
+    actions = render_actions(ACTIONS_MD.read_text())
     for path, new in (
         (TYPES_MD, render_types()),
-        (ACTIONS_MD, render_actions(ACTIONS_MD.read_text())),
+        (ACTIONS_MD, actions),
+        (WHATS_NEW_MD, render_whats_new(actions)),
     ):
-        if path.read_text() != new:
+        if not path.exists() or path.read_text() != new:
             stale.append(path.relative_to(ROOT))
             if not check:
                 path.write_text(new)
